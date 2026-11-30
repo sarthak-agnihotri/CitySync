@@ -3,14 +3,14 @@ const CitizenNotification = require("../models/CitizenNotification");
 
 // Category to default assigned department routing
 const DEPT_MAP = {
-  broken_road: { code: "ROAD" },
-  pothole: { code: "ROAD" },
-  traffic_signal: { code: "ROAD" },
-  water_leakage: { code: "WATER" },
-  sewage_overflow: { code: "WATER" },
-  street_light: { code: "ELECTRICITY" },
-  garbage_dumping: { code: "WASTE" },
-  other: null
+  broken_road: { code: "PWD", name: "Public Works Department" },
+  pothole: { code: "PWD", name: "Public Works Department" },
+  traffic_signal: { code: "PWD", name: "Public Works Department" },
+  water_leakage: { code: "WSSB", name: "Water Supply & Sewerage Board" },
+  sewage_overflow: { code: "WSSB", name: "Water Supply & Sewerage Board" },
+  street_light: { code: "DISCOM", name: "Electricity DISCOM" },
+  garbage_dumping: { code: "SWM", name: "Solid Waste Management" },
+  other: { code: "PWD", name: "Public Works Department" }
 };
 
 // SLA durations in hours by issue severity
@@ -81,24 +81,24 @@ const submitGrievance = async (req, res) => {
     }
 
     const ticketId = await generateTicketId();
-    const departmentConfig = DEPT_MAP[category];
+    const departmentConfig = DEPT_MAP[category] || DEPT_MAP.other;
 
-    const department = departmentConfig
-      ? await Grievance.db.collection("departments").findOne({
-          code: departmentConfig.code,
-          isActive: true
-        })
-      : null;
-
-    if (departmentConfig && !department) {
-      return res.status(500).json({
-        message: "The department for this complaint category is not configured."
+    let department = null;
+    try {
+      department = await Grievance.db.collection("departments").findOne({
+        $or: [
+          { code: departmentConfig.code },
+          { name: new RegExp(departmentConfig.name, "i") }
+        ],
+        isActive: true
       });
+    } catch (e) {
+      // Non-blocking fallback if departments collection is inaccessible
     }
 
     const assignedDepartment = department
       ? department.name
-      : "City Admin Review";
+      : departmentConfig.name;
     const sla = SLA_HOURS[category] || 48;
     const slaDeadline = new Date(Date.now() + sla * 60 * 60 * 1000);
 
@@ -329,7 +329,9 @@ const reopenGrievance = async (req, res) => {
 const upvoteGrievance = async (req, res) => {
   try {
     const { ticketId } = req.params;
-    const voterId = req.user ? req.user._id.toString() : req.body.voterId || req.ip;
+    const voterId = req.user
+      ? req.user._id.toString()
+      : (req.body && req.body.voterId) || req.ip || "anonymous_voter";
 
     const grievance = await Grievance.findOne({ ticketId });
     if (!grievance) {
