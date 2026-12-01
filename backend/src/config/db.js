@@ -1,12 +1,13 @@
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, "../../.env") });
 const mongoose = require("mongoose");
 
 const connectDB = async () => {
   try {
-    await mongoose.connect(process.env.MONGO_URI, {
-      dbName: "test"
-    });
+    const mongoUri = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/Citysync";
+    await mongoose.connect(mongoUri);
 
-    console.log("MongoDB Atlas connected successfully (Database: test)");
+    console.log("MongoDB connected successfully");
   } catch (error) {
     console.error("MongoDB connection failed:", error.message);
     process.exit(1);
