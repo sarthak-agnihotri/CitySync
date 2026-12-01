@@ -4,7 +4,7 @@ const mongoose = require("mongoose");
 
 const connectDB = async () => {
   try {
-    const mongoUri = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/Citysync";
+    const mongoUri = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/citysync";
     await mongoose.connect(mongoUri);
 
     console.log("MongoDB connected successfully");
