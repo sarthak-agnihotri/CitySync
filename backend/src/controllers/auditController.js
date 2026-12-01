@@ -9,7 +9,7 @@ const getAuditLogs = async (req, res) => {
 
     const filter = {};
 
-    
+    if (targetType) filter.targetType = targetType;
     if (performedBy) filter.performedBy = performedBy;
     if (action) filter.action = action;
     if (department) filter.department = department;
