@@ -20,7 +20,7 @@ import { useCitizenAuth } from "../context/CitizenAuthContext";
 
 export function LandingPage() {
   const { t } = useLanguage();
-  const { citizen } = useCitizenAuth();
+  const { user, citizen, isAuthenticated } = useCitizenAuth();
   const [stats, setStats] = useState({
     totalReported: 3,
     resolvedIssues: 1,
@@ -50,8 +50,8 @@ export function LandingPage() {
   const handleUpvote = async (ticketId, e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!citizen) {
-      navigate("/login?required=true");
+    if (!isAuthenticated && !user && !citizen) {
+      navigate("/login?redirect=/");
       return;
     }
     setUpvoting((prev) => ({ ...prev, [ticketId]: true }));

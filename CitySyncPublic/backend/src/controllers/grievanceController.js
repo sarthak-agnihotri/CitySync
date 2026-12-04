@@ -1,3 +1,4 @@
+
 /**
  * grievanceController.js
  * Core business logic for citizen grievances: submission with auto-routing & SLA,
@@ -10,14 +11,14 @@ const CitizenNotification = require("../models/CitizenNotification");
 
 // Category to default assigned department routing (null routes to City Admin Review)
 const DEPT_MAP = {
-  broken_road: { code: "ROAD" },
-  pothole: { code: "ROAD" },
-  traffic_signal: { code: "ROAD" },
-  water_leakage: { code: "WATER" },
-  sewage_overflow: { code: "WATER" },
-  street_light: { code: "ELECTRICITY" },
-  garbage_dumping: { code: "WASTE" },
-  other: null
+  broken_road: { code: "PWD", name: "Public Works Department" },
+  pothole: { code: "PWD", name: "Public Works Department" },
+  traffic_signal: { code: "PWD", name: "Public Works Department" },
+  water_leakage: { code: "WSSB", name: "Water Supply & Sewerage Board" },
+  sewage_overflow: { code: "WSSB", name: "Water Supply & Sewerage Board" },
+  street_light: { code: "DISCOM", name: "Electricity DISCOM" },
+  garbage_dumping: { code: "SWM", name: "Solid Waste Management" },
+  other: { code: "PWD", name: "Public Works Department" }
 };
 
 // SLA durations in hours by issue severity
@@ -93,25 +94,27 @@ const submitGrievance = async (req, res) => {
     }
 
     const ticketId = await generateTicketId();
-    const departmentConfig = DEPT_MAP[category];
+    const departmentConfig = DEPT_MAP[category] || DEPT_MAP.other;
 
     // Look up the active department in the shared departments collection
-    const department = departmentConfig
-      ? await Grievance.db.collection("departments").findOne({
-          code: departmentConfig.code,
-          isActive: true
-        })
-      : null;
+    let department = null;
 
-    if (departmentConfig && !department) {
-      return res.status(500).json({
-        message: "The department for this complaint category is not configured."
+    try {
+      department = await Grievance.db.collection("departments").findOne({
+        $or: [
+          { code: departmentConfig.code },
+          { name: new RegExp(departmentConfig.name, "i") }
+        ],
+        isActive: true
       });
+    } catch (e) {
+      // Non-blocking fallback if departments collection is inaccessible
     }
 
     const assignedDepartment = department
       ? department.name
-      : "City Admin Review";
+      : departmentConfig.name;
+
     const sla = SLA_HOURS[category] || 48;
     const slaDeadline = new Date(Date.now() + sla * 60 * 60 * 1000);
 
@@ -190,6 +193,7 @@ const submitGrievance = async (req, res) => {
     } catch (notificationError) {
       console.error("Government notification error:", notificationError.message);
     }
+
     res.status(201).json({
       message: "Grievance submitted successfully",
       ticketId: grievance.ticketId,
@@ -344,7 +348,9 @@ const reopenGrievance = async (req, res) => {
 const upvoteGrievance = async (req, res) => {
   try {
     const { ticketId } = req.params;
-    const voterId = req.user ? req.user._id.toString() : req.body.voterId || req.ip;
+    const voterId = req.user
+      ? req.user._id.toString()
+      : (req.body && req.body.voterId) || req.ip || "anonymous_voter";
 
     const grievance = await Grievance.findOne({ ticketId });
     if (!grievance) {
@@ -394,11 +400,13 @@ const getMapGrievances = async (req, res) => {
     const mapped = grievances.map((g) => {
       let lat = g.coordinates?.latitude;
       let lng = g.coordinates?.longitude;
+
       if (!lat || !lng) {
         const fallback = ZONE_COORDS[g.zone] || ZONE_COORDS["Zone 1 - Central Ward"];
         lat = fallback.lat;
         lng = fallback.lng;
       }
+
       return {
         _id: g._id,
         ticketId: g.ticketId,
@@ -481,5 +489,3 @@ module.exports = {
   markNotificationRead,
   markAllNotificationsRead
 };
-
-

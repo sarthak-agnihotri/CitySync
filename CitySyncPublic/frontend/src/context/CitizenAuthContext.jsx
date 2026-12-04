@@ -65,6 +65,7 @@ export function CitizenAuthProvider({ children }) {
     <CitizenAuthContext.Provider
       value={{
         user,
+        citizen: user,
         token,
         isAuthenticated: !!user,
         loading,

@@ -4,8 +4,9 @@
  * Loads environment variables, connects to MongoDB, and starts the Express HTTP server.
  */
 
-// Load environment variables from .env into process.env before anything else
-require("dotenv").config();
+// Load environment variables from the backend .env file
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, ".env") });
 
 const app = require("./src/app"); // Configured Express application with middleware and routes
 const connectDB = require("./src/config/db"); // MongoDB connection helper
