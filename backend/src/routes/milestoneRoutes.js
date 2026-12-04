@@ -1,4 +1,11 @@
 
+/**
+ * Project Milestone Routes (/api/milestones)
+ * ----------------------------------------
+ * Tracks key project delivery checkpoints. Any authenticated user can view
+ * milestones, while creation, updates, and deletion are restricted to admins
+ * and department heads.
+ */
 const express = require("express");
 const router = express.Router();
 
@@ -15,25 +22,24 @@ const {
 // All milestone routes require login
 router.use(authMiddleware);
 
-// View project milestones
-// All authenticated roles can view
+// GET /api/milestones/project/:projectId — all authenticated roles can view project milestones
 router.get("/project/:projectId", getProjectMilestones);
 
-// Only City Admin and Department Heads can create
+// POST /api/milestones/project/:projectId — create milestone (City Admin & Dept Heads only)
 router.post(
   "/project/:projectId",
   roleMiddleware("city_admin", "department_head"),
   createMilestone
 );
 
-// Only City Admin and Department Heads can update
+// PUT /api/milestones/:id — update milestone details/status (City Admin & Dept Heads only)
 router.put(
   "/:id",
   roleMiddleware("city_admin", "department_head"),
   updateMilestone
 );
 
-// Only City Admin and Department Heads can delete
+// DELETE /api/milestones/:id — remove milestone (City Admin & Dept Heads only)
 router.delete(
   "/:id",
   roleMiddleware("city_admin", "department_head"),

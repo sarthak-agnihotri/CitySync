@@ -1,10 +1,20 @@
 
+/**
+ * Resource Request Controller
+ *
+ * Implements the full inter-departmental resource borrowing lifecycle:
+ * submitting requests (with overlap conflict warnings), scoped listing/viewing,
+ * approval (deducting inventory), rejection, return (restoring inventory), and
+ * cancellation. All state transitions emit notifications and audit logs.
+ */
 const ResourceRequest = require("../models/ResourceRequest");
 const Resource = require("../models/Resource");
 const User = require("../models/User");
 const { createNotification, createBulkNotifications, logAudit } = require("../utils/notifyAudit");
 
 // ─── SUBMIT A RESOURCE REQUEST ────────────────────────────────────────────────
+// Creates a pending resource request, warns if dates overlap an existing approved
+// booking, and notifies city admins + the owning department head.
 const submitRequest = async (req, res) => {
   try {
     const {
@@ -38,7 +48,7 @@ const submitRequest = async (req, res) => {
       });
     }
 
-    // Check for time-overlap conflicts with already approved requests
+    // Check for time-overlap conflicts with already approved requests (warn only; still allow submission)
     const conflict = await ResourceRequest.findOne({
       resource: resourceId,
       status: "approved",
@@ -48,7 +58,7 @@ const submitRequest = async (req, res) => {
     });
 
     if (conflict) {
-      // Notify the requester about the conflict
+      // Notify the requester about the overlapping booking
       await createNotification({
         recipient: req.user.userId,
         type: "resource_conflict",
@@ -58,6 +68,7 @@ const submitRequest = async (req, res) => {
       });
     }
 
+    // Use the caller's department, or allow fallback for central roles
     const requestingDepartment =
       req.user.department || req.body.requestingDepartment;
 
@@ -79,7 +90,7 @@ const submitRequest = async (req, res) => {
       notes
     });
 
-    // Notify department head and city admins about new request
+    // Gather city admins and the resource owner's department head (deduplicated)
     const admins = await User.find({ role: "city_admin" }).select("_id");
     const deptHead = await User.findOne({
       department: resource.ownerDepartment,
@@ -132,19 +143,21 @@ const submitRequest = async (req, res) => {
 };
 
 // ─── GET ALL REQUESTS (with filters) ─────────────────────────────────────────
+// Returns requests scoped by role: officers see their own, assigned heads see
+// both outgoing and incoming requests for their department, admins see all.
 const getAllRequests = async (req, res) => {
   try {
     const { status, department, priority, resourceId } = req.query;
     const filter = {};
 
-    // Officers only see requests they submitted
+    // RBAC: Officers only see requests they personally submitted
     if (req.user.role === "officer") {
       filter.requestedBy = req.user.userId;
     }
 
-    // Central department head can see all requests.
-    // Assigned department heads see requests from their department
-    // and incoming requests for their department's resources.
+    // RBAC: Central department head can see all requests.
+    // Assigned department heads see requests submitted by their department
+    // AND incoming requests targeting resources owned by their department.
     else if (req.user.role === "department_head" && req.user.department) {
       const ownedResourceIds = await Resource.find({
         ownerDepartment: req.user.department
@@ -157,6 +170,7 @@ const getAllRequests = async (req, res) => {
     }
 
     if (status) filter.status = status;
+    // Only city_admin can filter arbitrarily by requestingDepartment
     if (department && req.user.role === "city_admin") {
       filter.requestingDepartment = department;
     }
@@ -185,6 +199,7 @@ const getAllRequests = async (req, res) => {
 };
 
 // ─── GET SINGLE REQUEST ───────────────────────────────────────────────────────
+// Fetches a single request by ID after enforcing officer/department-head RBAC.
 const getRequestById = async (req, res) => {
   try {
     const request = await ResourceRequest.findById(req.params.id)
@@ -204,14 +219,15 @@ const getRequestById = async (req, res) => {
       return res.status(404).json({ message: "Request not found" });
     }
 
-    // Officers can only view requests they submitted
+    // RBAC: Officers can only view requests they submitted
     if (req.user.role === "officer") {
       if (request.requestedBy._id.toString() !== req.user.userId) {
         return res.status(403).json({ message: "Access denied" });
       }
     }
 
-    // Assigned department heads can view requests related to their department
+    // RBAC: Assigned department heads can view requests where their department is
+    // either the requester or the owner of the requested resource
     else if (req.user.role === "department_head" && req.user.department) {
       const requestingDepartmentId =
         request.requestingDepartment?._id?.toString() ||
@@ -240,6 +256,8 @@ const getRequestById = async (req, res) => {
 };
 
 // ─── APPROVE REQUEST ──────────────────────────────────────────────────────────
+// Approves a pending request, deducts requested quantity from resource inventory,
+// and notifies the requester.
 const approveRequest = async (req, res) => {
   try {
     const request = await ResourceRequest.findById(req.params.id).populate(
@@ -250,6 +268,7 @@ const approveRequest = async (req, res) => {
       return res.status(404).json({ message: "Request not found" });
     }
 
+    // State guard: only pending requests can be approved
     if (request.status !== "pending") {
       return res.status(400).json({
         message: `Request is already ${request.status}`
@@ -258,6 +277,7 @@ const approveRequest = async (req, res) => {
 
     const resource = request.resource;
 
+    // RBAC: Assigned department heads can only approve requests for resources they own
     if (
       req.user.role === "department_head" &&
       req.user.department &&
@@ -276,10 +296,11 @@ const approveRequest = async (req, res) => {
 
     const previousResourceState = resource.toObject();
 
-    // Deduct quantity from resource
+    // Deduct approved quantity from available resource inventory
     resource.availableQuantity -= request.quantityRequested;
     await resource.save();
 
+    // Transition request state to "approved" and record reviewer metadata
     request.status = "approved";
     request.reviewedBy = req.user.userId;
     request.reviewedAt = new Date();
@@ -316,6 +337,7 @@ const approveRequest = async (req, res) => {
 };
 
 // ─── REJECT REQUEST ───────────────────────────────────────────────────────────
+// Rejects a pending request with an optional reason, without altering inventory.
 const rejectRequest = async (req, res) => {
   try {
     const { rejectionReason } = req.body;
@@ -334,6 +356,7 @@ const rejectRequest = async (req, res) => {
       });
     }
 
+    // RBAC: Assigned department heads can only reject requests for their own resources
     if (
       req.user.role === "department_head" &&
       req.user.department &&
@@ -380,6 +403,8 @@ const rejectRequest = async (req, res) => {
 };
 
 // ─── MARK AS RETURNED ─────────────────────────────────────────────────────────
+// Marks an approved request as returned and restores borrowed quantity back to
+// the resource's available pool (capped at total quantity).
 const returnResource = async (req, res) => {
   try {
     const request = await ResourceRequest.findById(req.params.id).populate(
@@ -398,6 +423,7 @@ const returnResource = async (req, res) => {
 
     const resource = request.resource;
 
+    // RBAC: Assigned department heads can only confirm returns for their own resources
     if (
       req.user.role === "department_head" &&
       req.user.department &&
@@ -408,7 +434,7 @@ const returnResource = async (req, res) => {
       });
     }
 
-    // Restore quantity
+    // Restore borrowed quantity, clamping to total resource capacity as a safeguard
     resource.availableQuantity += request.quantityRequested;
     if (resource.availableQuantity > resource.quantity) {
       resource.availableQuantity = resource.quantity;
@@ -448,6 +474,7 @@ const returnResource = async (req, res) => {
 };
 
 // ─── CANCEL REQUEST ───────────────────────────────────────────────────────────
+// Allows the original requester or a city admin to cancel a pending request.
 const cancelRequest = async (req, res) => {
   try {
     const request = await ResourceRequest.findById(req.params.id).populate(
@@ -459,7 +486,7 @@ const cancelRequest = async (req, res) => {
       return res.status(404).json({ message: "Request not found" });
     }
 
-    // Only the requester or an admin can cancel
+    // RBAC: Only the requester or a city admin can cancel
     if (
       req.user.role !== "city_admin" &&
       request.requestedBy.toString() !== req.user.userId

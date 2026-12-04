@@ -1,21 +1,34 @@
+/**
+ * seed.js
+ * Standalone database seeding script for CitySyncPublic.
+ * Clears existing CitizenUser and Grievance collections and inserts
+ * sample citizen accounts and demo grievances across different statuses.
+ */
+
 require("dotenv").config();
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const CitizenUser = require("./src/models/CitizenUser");
 const Grievance = require("./src/models/Grievance");
 
+/**
+ * Connects to MongoDB, resets citizen/grievance data, and populates demo records.
+ */
 const seedPublicData = async () => {
   try {
     await mongoose.connect(process.env.MONGO_URI || "mongodb://127.0.0.1:27017/citysync");
     console.log("Connected to MongoDB for CitySyncPublic seeding...");
 
+    // Remove previous seed data to keep the demo environment clean
     await CitizenUser.deleteMany({});
     await Grievance.deleteMany({});
     console.log("Cleared old Citizen and Grievance records.");
 
+    // Hash a shared demo password for seeded citizen accounts
     const salt = await bcrypt.genSalt(10);
     const pwd = await bcrypt.hash("Citizen@1234", salt);
 
+    // Create two sample registered citizens
     const citizen1 = await CitizenUser.create({
       name: "Aakash Sharma",
       email: "citizen@citysync.gov",
@@ -36,6 +49,7 @@ const seedPublicData = async () => {
 
     console.log("Seeded 2 citizen accounts.");
 
+    // Insert sample grievances covering in_progress, assigned_to_dept, and resolved states
     await Grievance.create([
       {
         ticketId: "GRV-2026-1011",

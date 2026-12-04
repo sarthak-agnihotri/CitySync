@@ -1,3 +1,9 @@
+/**
+ * Grievance Routes (/api/grievances)
+ * ----------------------------------
+ * Manages citizen/field grievances: listing, officer assignment, and
+ * status/resolution updates. Protected by JWT authentication.
+ */
 const express = require("express");
 const router = express.Router();
 
@@ -10,19 +16,20 @@ const {
   updateGrievance
 } = require("../controllers/grievanceController");
 
+// All grievance routes require an authenticated user
 router.use(authMiddleware);
 
-// City Admin, Department Head and Officer can view permitted grievances.
+// GET /api/grievances — City Admin, Department Head, and Officer can view permitted grievances
 router.get("/", getGrievances);
 
-// Only City Admin and Department Heads can assign officers.
+// POST /api/grievances/:id/assign — Only City Admin and Department Heads can assign officers
 router.post(
   "/:id/assign",
   roleMiddleware("city_admin", "department_head"),
   assignGrievance
 );
 
-// Controller verifies that the user is the assigned Officer or City Admin.
+// PATCH /api/grievances/:id — Controller verifies that the user is the assigned Officer or City Admin
 router.patch("/:id", updateGrievance);
 
 module.exports = router;

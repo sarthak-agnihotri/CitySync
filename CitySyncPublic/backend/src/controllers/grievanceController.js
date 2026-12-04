@@ -1,7 +1,14 @@
+/**
+ * grievanceController.js
+ * Core business logic for citizen grievances: submission with auto-routing & SLA,
+ * public ticket tracking, city-wide stats & map pins, community upvoting,
+ * post-resolution rating/reopening, and in-portal notifications.
+ */
+
 const Grievance = require("../models/Grievance");
 const CitizenNotification = require("../models/CitizenNotification");
 
-// Category to default assigned department routing
+// Category to default assigned department routing (null routes to City Admin Review)
 const DEPT_MAP = {
   broken_road: { code: "ROAD" },
   pothole: { code: "ROAD" },
@@ -34,6 +41,10 @@ const ZONE_COORDS = {
   "Zone 5 - Eastern Industrial Belt": { lat: 28.6280, lng: 77.2950 }
 };
 
+/**
+ * Generates a unique human-readable ticket ID (GRV-YYYY-XXXX),
+ * retrying recursively if a collision occurs in the database.
+ */
 const generateTicketId = async () => {
   const year = new Date().getFullYear();
   const randomNum = Math.floor(1000 + Math.random() * 9000);
@@ -70,6 +81,7 @@ const submitGrievance = async (req, res) => {
     const phone = req.user.phone || "";
     const email = req.user.email;
 
+    // Collect metadata for any uploaded photo attachments
     const images = [];
     if (req.files && req.files.length > 0) {
       req.files.forEach((file) => {
@@ -83,6 +95,7 @@ const submitGrievance = async (req, res) => {
     const ticketId = await generateTicketId();
     const departmentConfig = DEPT_MAP[category];
 
+    // Look up the active department in the shared departments collection
     const department = departmentConfig
       ? await Grievance.db.collection("departments").findOne({
           code: departmentConfig.code,
@@ -105,6 +118,7 @@ const submitGrievance = async (req, res) => {
     let parsedLat = latitude ? parseFloat(latitude) : null;
     let parsedLng = longitude ? parseFloat(longitude) : null;
 
+    // If GPS coordinates weren't supplied, fall back to the zone center with slight jitter so pins don't overlap
     if (!parsedLat || !parsedLng) {
       const fallback = ZONE_COORDS[zone] || ZONE_COORDS["Zone 1 - Central Ward"];
       parsedLat = fallback.lat + (Math.random() - 0.5) * 0.015;
@@ -146,6 +160,7 @@ const submitGrievance = async (req, res) => {
 
     // Notify the Government Dashboard about the new grievance
     try {
+      // Target the assigned department's heads, or city admins for unmapped ("other") categories
       const recipientFilter = department
         ? { role: "department_head", department: department._id }
         : { role: "city_admin" };
@@ -186,7 +201,7 @@ const submitGrievance = async (req, res) => {
   }
 };
 
-// Public track by Ticket ID
+// Public track by Ticket ID (case-insensitive exact match)
 const trackGrievance = async (req, res) => {
   try {
     const { ticketId } = req.params;
@@ -209,7 +224,7 @@ const trackGrievance = async (req, res) => {
   }
 };
 
-// Logged-in citizen view their own complaints
+// Logged-in citizen view their own complaints, newest first
 const getMyGrievances = async (req, res) => {
   try {
     const grievances = await Grievance.find({ citizen: req.user._id }).sort({ createdAt: -1 });
@@ -219,7 +234,7 @@ const getMyGrievances = async (req, res) => {
   }
 };
 
-// Public grievance feed / live city stats
+// Public grievance feed / live city stats (excludes citizen contact info for privacy)
 const getPublicStats = async (req, res) => {
   try {
     const total = await Grievance.countDocuments();
@@ -242,7 +257,7 @@ const getPublicStats = async (req, res) => {
   }
 };
 
-// Rate a resolved grievance
+// Rate a resolved grievance (1-5 stars + optional feedback)
 const rateGrievance = async (req, res) => {
   try {
     const { ticketId } = req.params;
@@ -283,7 +298,7 @@ const rateGrievance = async (req, res) => {
   }
 };
 
-// Reopen an unsatisfactorily resolved grievance
+// Reopen an unsatisfactorily resolved grievance and escalate priority
 const reopenGrievance = async (req, res) => {
   try {
     const { ticketId } = req.params;
@@ -325,7 +340,7 @@ const reopenGrievance = async (req, res) => {
   }
 };
 
-// "I am also facing this" Upvote (+1)
+// "I am also facing this" Upvote (+1) -- deduplicated by user ID, client voterId, or IP
 const upvoteGrievance = async (req, res) => {
   try {
     const { ticketId } = req.params;
@@ -367,7 +382,7 @@ const upvoteGrievance = async (req, res) => {
   }
 };
 
-// Public Civic Map: list grievances with coordinates for the map
+// Public Civic Map: list up to 100 recent grievances with coordinates for the map
 const getMapGrievances = async (req, res) => {
   try {
     const grievances = await Grievance.find({})
@@ -408,7 +423,7 @@ const getMapGrievances = async (req, res) => {
   }
 };
 
-// Notifications for current logged-in citizen
+// Notifications for current logged-in citizen (latest 30 + unread badge count)
 const getNotifications = async (req, res) => {
   try {
     const notifications = await CitizenNotification.find({ citizen: req.user._id })
@@ -426,6 +441,7 @@ const getNotifications = async (req, res) => {
   }
 };
 
+// Marks a single notification belonging to the signed-in citizen as read
 const markNotificationRead = async (req, res) => {
   try {
     const { id } = req.params;
@@ -439,6 +455,7 @@ const markNotificationRead = async (req, res) => {
   }
 };
 
+// Marks all unread notifications for the signed-in citizen as read
 const markAllNotificationsRead = async (req, res) => {
   try {
     await CitizenNotification.updateMany(

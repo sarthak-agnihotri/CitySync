@@ -1,7 +1,15 @@
 
+/**
+ * Department Controller
+ * Manages municipal departments: creation, active-only listing/lookup, updates, and soft deactivation.
+ */
+
 const Department = require("../models/Department");
 
-// Create a department
+/**
+ * Create a new municipal department.
+ * Requires a unique name and code.
+ */
 const createDepartment = async (req, res) => {
   try {
     const {
@@ -31,6 +39,7 @@ const createDepartment = async (req, res) => {
       department
     });
   } catch (error) {
+    // MongoDB duplicate key error for unique name or code
     if (error.code === 11000) {
       return res.status(409).json({
         message: "Department name or code already exists"
@@ -48,9 +57,12 @@ const createDepartment = async (req, res) => {
   }
 };
 
-// Get all active departments
+/**
+ * List all active departments sorted alphabetically by name.
+ */
 const getDepartments = async (req, res) => {
   try {
+    // Exclude soft-deactivated departments
     const departments = await Department.find({
       isActive: true
     }).sort({ name: 1 });
@@ -65,7 +77,9 @@ const getDepartments = async (req, res) => {
   }
 };
 
-// Get single active department by ID
+/**
+ * Fetch a single active department by its MongoDB ID.
+ */
 const getDepartmentById = async (req, res) => {
   try {
     const department = await Department.findOne({
@@ -87,7 +101,10 @@ const getDepartmentById = async (req, res) => {
   }
 };
 
-// Update a department
+/**
+ * Update an active department's allowed metadata fields.
+ * Uses an explicit allowlist so isActive cannot be modified via this endpoint.
+ */
 const updateDepartment = async (req, res) => {
   try {
     const { id } = req.params;
@@ -99,6 +116,7 @@ const updateDepartment = async (req, res) => {
       "location"
     ];
 
+    // Copy only explicitly allowed fields that were provided in the request
     const updates = {};
 
     for (const field of allowedFields) {
@@ -113,6 +131,7 @@ const updateDepartment = async (req, res) => {
       });
     }
 
+    // Only active departments can be updated; return the updated document with schema validation
     const department = await Department.findOneAndUpdate(
       { _id: id, isActive: true },
       updates,
@@ -151,7 +170,10 @@ const updateDepartment = async (req, res) => {
   }
 };
 
-// Deactivate a department instead of deleting it
+/**
+ * Soft-deactivate a department (sets isActive to false) instead of hard-deleting
+ * so historical projects, grievances, and audit references remain intact.
+ */
 const deactivateDepartment = async (req, res) => {
   try {
     const department = await Department.findOneAndUpdate(

@@ -1,7 +1,17 @@
+/**
+ * citizenAuthController.js
+ * Handles citizen account registration, JWT login, profile retrieval/updates,
+ * password changes, and OTP-based password reset flows.
+ */
+
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const CitizenUser = require("../models/CitizenUser");
 
+/**
+ * Registers a new citizen account, hashes the password with bcrypt,
+ * and returns a signed JWT along with sanitized user details.
+ */
 const register = async (req, res) => {
   try {
     const { name, email, password, phone, address } = req.body;
@@ -10,6 +20,7 @@ const register = async (req, res) => {
       return res.status(400).json({ message: "Name, email, and password are required" });
     }
 
+    // Prevent duplicate accounts for the same normalized email
     const existingUser = await CitizenUser.findOne({ email: email.toLowerCase().trim() });
     if (existingUser) {
       return res.status(409).json({ message: "An account with this email already exists" });
@@ -27,6 +38,7 @@ const register = async (req, res) => {
       role: "citizen"
     });
 
+    // Issue a JWT valid for 7 days by default
     const token = jwt.sign(
       { userId: user._id, role: "citizen" },
       process.env.JWT_SECRET || "citysync_public_citizen_jwt_secret_key_2026",
@@ -51,6 +63,9 @@ const register = async (req, res) => {
   }
 };
 
+/**
+ * Authenticates an existing citizen by email and password, returning a JWT on success.
+ */
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -93,6 +108,9 @@ const login = async (req, res) => {
   }
 };
 
+/**
+ * Returns the currently authenticated citizen profile attached by citizenAuthMiddleware.
+ */
 const getMe = async (req, res) => {
   try {
     res.json({
@@ -104,6 +122,9 @@ const getMe = async (req, res) => {
   }
 };
 
+/**
+ * Updates editable profile fields (name, phone, address) for the signed-in citizen.
+ */
 const updateProfile = async (req, res) => {
   try {
     const { name, phone, address } = req.body;
@@ -135,6 +156,9 @@ const updateProfile = async (req, res) => {
   }
 };
 
+/**
+ * Changes the signed-in citizen's password after verifying their current password.
+ */
 const changePassword = async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
@@ -167,6 +191,9 @@ const changePassword = async (req, res) => {
   }
 };
 
+/**
+ * Generates a 6-digit OTP stored on the user document for password recovery.
+ */
 const forgotPassword = async (req, res) => {
   try {
     const { email } = req.body;
@@ -195,6 +222,9 @@ const forgotPassword = async (req, res) => {
   }
 };
 
+/**
+ * Verifies an unexpired OTP and resets the citizen's password, clearing the token.
+ */
 const resetPassword = async (req, res) => {
   try {
     const { email, otp, newPassword } = req.body;
@@ -206,6 +236,7 @@ const resetPassword = async (req, res) => {
       return res.status(400).json({ message: "New password must be at least 6 characters" });
     }
 
+    // Match email, OTP, and ensure the token has not expired ($gt current time)
     const user = await CitizenUser.findOne({
       email: email.toLowerCase().trim(),
       resetToken: otp,

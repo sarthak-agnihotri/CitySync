@@ -1,38 +1,50 @@
 
+/**
+ * Milestone.js — Mongoose Schema for Project Milestones
+ * Breaks a civic project into trackable phases with start/due dates,
+ * priority levels, and completion statuses.
+ */
+
 const mongoose = require("mongoose");
 
 const milestoneSchema = new mongoose.Schema(
   {
+    // Short title for the milestone phase
     title: {
       type: String,
       required: true,
       trim: true
     },
 
+    // Optional details about deliverables or acceptance criteria
     description: {
       type: String,
       default: "",
       trim: true
     },
 
+    // Parent project this milestone belongs to
     project: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Project",
       required: true
     },
 
+    // Owning department responsible for delivering this milestone
     department: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Department",
       required: true
     },
 
+    // User who created the milestone
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true
     },
 
+    // Planned start and target completion dates
     startDate: {
       type: Date,
       required: true
@@ -43,21 +55,25 @@ const milestoneSchema = new mongoose.Schema(
       required: true
     },
 
+    // Execution state of the milestone
     status: {
       type: String,
       enum: ["pending", "in_progress", "completed", "blocked"],
       default: "pending"
     },
 
+    // Relative urgency of this milestone
     priority: {
       type: String,
       enum: ["low", "medium", "high", "critical"],
       default: "medium"
     }
   },
+  // Automatically manage createdAt and updatedAt timestamps
   { timestamps: true }
 );
 
+// Compound indexes for filtering milestones by project status or department deadlines
 milestoneSchema.index({ project: 1, status: 1 });
 milestoneSchema.index({ department: 1, dueDate: 1 });
 

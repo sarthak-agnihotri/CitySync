@@ -1,10 +1,22 @@
+/**
+ * Grievance Controller
+ * Handles citizen grievance retrieval, department/officer assignment, and status updates
+ * with role-based access control and dual staff/citizen notifications.
+ */
+
 const Grievance = require("../models/Grievance");
 const Department = require("../models/Department");
 const User = require("../models/User");
 
-// GET GRIEVANCES BASED ON USER ROLE
+/**
+ * List grievances scoped by the authenticated user's role.
+ * - city_admin: sees all grievances
+ * - department_head: sees grievances assigned to their department
+ * - officer: sees only grievances assigned directly to them
+ */
 const getGrievances = async (req, res) => {
   try {
+    // Build role-scoped query filter
     let filter = {};
 
     if (req.user.role === "department_head") {
@@ -21,6 +33,7 @@ const getGrievances = async (req, res) => {
       return res.status(403).json({ message: "Access denied" });
     }
 
+    // Optional status query filter (e.g., open, assigned_to_dept, in_progress, resolved)
     if (req.query.status) {
       filter.status = req.query.status;
     }
@@ -38,7 +51,10 @@ const getGrievances = async (req, res) => {
   }
 };
 
-// ASSIGN GRIEVANCE TO AN OFFICER
+/**
+ * Assign a grievance to an active department and an officer belonging to that department.
+ * RBAC: Department Heads may only assign within their own department; City Admins can assign across any.
+ */
 const assignGrievance = async (req, res) => {
   try {
     const { departmentId, officerId } = req.body;
@@ -55,6 +71,7 @@ const assignGrievance = async (req, res) => {
       return res.status(404).json({ message: "Grievance not found" });
     }
 
+    // Verify target department exists and is active
     const department = await Department.findOne({
       _id: departmentId,
       isActive: true
@@ -64,7 +81,7 @@ const assignGrievance = async (req, res) => {
       return res.status(404).json({ message: "Department not found or inactive" });
     }
 
-    // Department Heads can assign only within their own department.
+    // RBAC: Department Heads can assign only within their own department
     if (
       req.user.role === "department_head" &&
       String(req.user.department) !== String(department._id)
@@ -74,6 +91,7 @@ const assignGrievance = async (req, res) => {
       });
     }
 
+    // Verify the chosen officer belongs to the selected department
     const officer = await User.findOne({
       _id: officerId,
       role: "officer",
@@ -86,6 +104,7 @@ const assignGrievance = async (req, res) => {
       });
     }
 
+    // Update assignment metadata and transition grievance status
     grievance.assignedDepartmentId = department._id;
     grievance.assignedDepartment = department.name;
     grievance.assignedTo = officer._id;
@@ -96,7 +115,7 @@ const assignGrievance = async (req, res) => {
     await grievance.save();
 
     
-    // Notify the assigned Officer
+    // Notify the assigned Officer via the staff notifications collection
     try {
       await Grievance.db.collection("notifications").insertOne({
         recipient: officer._id,
@@ -113,7 +132,7 @@ const assignGrievance = async (req, res) => {
       console.error("Officer notification error:", notificationError.message);
     }
 
-    // Notify the citizen about assignment
+    // Notify the citizen (if linked) via the citizen portal notifications collection
     if (grievance.citizen) {
       try {
         await Grievance.db.collection("citizennotifications").insertOne({
@@ -140,7 +159,10 @@ res.json({
   }
 };
 
-// OFFICER UPDATES GRIEVANCE STATUS
+/**
+ * Update grievance progress ("in_progress" or "resolved").
+ * RBAC: Only city_admin or the assigned officer can update; resolution requires notes.
+ */
 const updateGrievance = async (req, res) => {
   try {
     const { status, resolutionNotes } = req.body;
@@ -159,6 +181,7 @@ const updateGrievance = async (req, res) => {
       return res.status(404).json({ message: "Grievance not found" });
     }
 
+    // RBAC: Allow only city_admin or the officer currently assigned to this grievance
     const isAdmin = req.user.role === "city_admin";
 
     const isAssignedOfficer =
@@ -171,12 +194,14 @@ const updateGrievance = async (req, res) => {
       });
     }
 
+    // Enforce resolution notes when closing a grievance
     if (status === "resolved" && !resolutionNotes?.trim()) {
       return res.status(400).json({
         message: "Resolution notes are required"
       });
     }
 
+    // Apply status update and timestamp resolvedAt only when resolved
     grievance.status = status;
 
     if (resolutionNotes !== undefined) {

@@ -1,7 +1,15 @@
+/**
+ * seed.js — Database Seeder Script
+ * Populates MongoDB with realistic municipal departments, role-based users,
+ * shared equipment, overlapping projects (triggering conflict detection),
+ * resource requisitions, and notifications for demos and testing.
+ */
+
 require("dotenv").config();
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 
+// Mongoose models populated by this seed script
 const User = require("./src/models/User");
 const Department = require("./src/models/Department");
 const Resource = require("./src/models/Resource");
@@ -9,10 +17,15 @@ const Project = require("./src/models/Project");
 const Conflict = require("./src/models/Conflict");
 const ResourceRequest = require("./src/models/ResourceRequest");
 const Notification = require("./src/models/Notification");
+// Conflict detection utility to automatically flag overlapping seed projects
 const { detectAndRecordConflicts } = require("./src/utils/conflictDetector");
 
+/**
+ * Resets core collections and inserts deterministic demo data.
+ */
 const seedDatabase = async () => {
   try {
+    // Connect to MONGO_URI from .env or fall back to a local MongoDB instance
     const mongoUri = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/citysync";
     await mongoose.connect(mongoUri);
     console.log("Connected to MongoDB for seeding...");
@@ -28,7 +41,7 @@ const seedDatabase = async () => {
 
     console.log("Cleared old collections.");
 
-    // 1. Create Departments
+    // 1. Create Departments (PWD, Water Board, Electricity DISCOM)
     const pwdDept = await Department.create({
       name: "Public Works Department",
       code: "PWD",
@@ -55,7 +68,7 @@ const seedDatabase = async () => {
 
     console.log("Created 3 departments.");
 
-    // 2. Create Users
+    // 2. Create Users across all three RBAC roles with bcrypt-hashed passwords
     const hashedAdminPwd = await bcrypt.hash("Admin@1234", 10);
     const hashedHeadPwd = await bcrypt.hash("Head@1234", 10);
     const hashedOfficerPwd = await bcrypt.hash("Officer@1234", 10);
@@ -94,7 +107,7 @@ const seedDatabase = async () => {
 
     console.log("Created 4 users (Admin, 2 Dept Heads, 1 Officer).");
 
-    // 3. Create Sample Resources
+    // 3. Create Sample Resources owned by PWD and Water Board
     const res1 = await Resource.create({
       name: "Caterpillar Hydraulic Excavator 320D",
       category: "equipment",
@@ -150,6 +163,7 @@ const seedDatabase = async () => {
     console.log("Created 4 sample shared resources.");
 
     // 4. Create Sample Projects to demonstrate Conflict Detection
+    // Both projects share Zone 1, overlapping dates (May–June 2026), and nearby coordinates (~140m apart)
     const project1 = await Project.create({
       title: "MG Road Transit Corridor Resurfacing",
       description: "Bituminous concrete resurfacing and storm drain clearing",
@@ -192,7 +206,7 @@ const seedDatabase = async () => {
     const conflicts = await detectAndRecordConflicts(project2);
     console.log(`Detected and logged ${conflicts.length} conflict(s) between seed projects.`);
 
-    // 5. Create Sample Resource Requisitions
+    // 5. Create Sample Resource Requisitions across different workflow states
     const req1 = await ResourceRequest.create({
       resource: res1._id,
       requestedBy: officer._id,
@@ -236,7 +250,7 @@ const seedDatabase = async () => {
 
     console.log("Created 3 sample requisitions (pending, approved, returned).");
 
-    // 6. Create Sample Notifications
+    // 6. Create Sample Notifications for Admin and Field Officer dashboards
     await Notification.create([
       {
         recipient: adminUser._id,
@@ -271,6 +285,7 @@ const seedDatabase = async () => {
 
     console.log("Created sample notifications.");
 
+    // Print demo credentials summary for quick login during presentations
     console.log("\n========================================================");
     console.log("🌱 CitySync Database Seeded Successfully!");
     console.log("========================================================");
@@ -288,4 +303,5 @@ const seedDatabase = async () => {
   }
 };
 
+// Run the seeder immediately when executed via `node seed.js`
 seedDatabase();

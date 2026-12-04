@@ -1,8 +1,15 @@
 
+/**
+ * Department.js — Mongoose Schema for Municipal Departments
+ * Represents civic agencies (e.g., PWD, Water Board, DISCOM) that own
+ * projects, resources, tasks, and staff accounts.
+ */
+
 const mongoose = require("mongoose");
 
 const departmentSchema = new mongoose.Schema(
   {
+    // Full official department name (must be unique)
     name: {
       type: String,
       required: true,
@@ -10,6 +17,7 @@ const departmentSchema = new mongoose.Schema(
       trim: true
     },
 
+    // Short uppercase identifier code (e.g., "PWD", "WSSB", "DISCOM")
     code: {
       type: String,
       required: true,
@@ -18,11 +26,13 @@ const departmentSchema = new mongoose.Schema(
       trim: true
     },
 
+    // Brief summary of the department's civic responsibilities
     description: {
       type: String,
       default: ""
     },
 
+    // Official department contact email for inter-agency coordination
     contactEmail: {
       type: String,
       lowercase: true,
@@ -30,16 +40,19 @@ const departmentSchema = new mongoose.Schema(
       default: ""
     },
 
+    // Physical headquarters or office address
     location: {
       type: String,
       default: ""
     },
 
+    // Soft-delete / active status flag
     isActive: {
       type: Boolean,
       default: true
     }
   },
+  // Automatically track createdAt and updatedAt timestamps
   { timestamps: true }
 );
 

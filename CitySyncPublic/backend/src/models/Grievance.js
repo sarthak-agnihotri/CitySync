@@ -1,7 +1,16 @@
+/**
+ * Grievance.js
+ * Mongoose model for civic grievances submitted by citizens.
+ * Tracks reporter details, issue location/category, photo evidence,
+ * department assignment, SLA deadlines, resolution/reopen lifecycle,
+ * citizen satisfaction ratings, and community upvotes.
+ */
+
 const mongoose = require("mongoose");
 
 const grievanceSchema = new mongoose.Schema(
   {
+    // Human-readable unique ticket identifier (e.g., GRV-2026-1011)
     ticketId: {
       type: String,
       required: true,
@@ -9,6 +18,7 @@ const grievanceSchema = new mongoose.Schema(
       trim: true,
       index: true
     },
+    // Optional link to registered CitizenUser; null for guest/seeded records
     citizen: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "CitizenUser",
@@ -30,6 +40,7 @@ const grievanceSchema = new mongoose.Schema(
       lowercase: true,
       default: ""
     },
+    // Civic issue classification used for department routing and SLA calculation
     category: {
       type: String,
       required: true,
@@ -54,6 +65,7 @@ const grievanceSchema = new mongoose.Schema(
       required: true,
       trim: true
     },
+    // City administrative zone and optional nearby landmark
     zone: {
       type: String,
       required: true,
@@ -64,21 +76,25 @@ const grievanceSchema = new mongoose.Schema(
       trim: true,
       default: ""
     },
+    // Geographic coordinates plotted on the public civic map
     coordinates: {
       latitude: { type: Number, default: null },
       longitude: { type: Number, default: null }
     },
+    // Uploaded evidence photos stored under /uploads or external URLs
     images: [
       {
         url: { type: String, required: true },
         originalName: { type: String, default: "" }
       }
     ],
+    // Current workflow state across the citizen and government dashboards
     status: {
       type: String,
       enum: ["submitted", "under_review", "assigned_to_dept", "in_progress", "resolved", "reopened", "rejected"],
       default: "submitted"
     },
+    // Department & staff assignment fields shared with the CitySync government portal
     assignedDepartment: {
       type: String,
       default: "Public Works Department"
@@ -102,11 +118,13 @@ const grievanceSchema = new mongoose.Schema(
       type: Date,
       default: null
     },
+    // Urgency level (can escalate automatically via upvotes or reopening)
     priority: {
       type: String,
       enum: ["low", "medium", "high", "critical"],
       default: "medium"
     },
+    // Resolution details recorded when a department closes the ticket
     resolutionNotes: {
       type: String,
       default: ""
@@ -119,6 +137,7 @@ const grievanceSchema = new mongoose.Schema(
       type: Date,
       default: null
     },
+    // Reopen details when a citizen is unsatisfied with the resolution
     reopenReason: {
       type: String,
       default: ""
@@ -127,6 +146,7 @@ const grievanceSchema = new mongoose.Schema(
       type: Date,
       default: null
     },
+    // Post-resolution citizen feedback (1–5 stars)
     satisfactionRating: {
       type: Number,
       min: 1,
@@ -141,6 +161,7 @@ const grievanceSchema = new mongoose.Schema(
       type: Date,
       default: null
     },
+    // Community impact counter and list of voter IDs/IPs to prevent duplicate upvotes
     upvotes: {
       type: Number,
       default: 0
@@ -150,6 +171,7 @@ const grievanceSchema = new mongoose.Schema(
         type: String
       }
     ],
+    // Service Level Agreement target duration and computed deadline
     slaHours: {
       type: Number,
       default: 48

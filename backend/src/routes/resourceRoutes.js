@@ -1,4 +1,11 @@
 
+/**
+ * Resource Inventory Routes (/api/resources)
+ * ------------------------------------------
+ * Manages shared municipal equipment and resources. Read access is open to all
+ * authenticated users; creating/updating requires admin or dept-head roles,
+ * while deactivation is strictly admin-only.
+ */
 const express = require("express");
 const router = express.Router();
 
@@ -29,14 +36,14 @@ router.post(
   createResource
 );
 
-// PUT /api/resources/:id — update a resource
+// PUT /api/resources/:id — update resource metadata or availability
 router.put(
   "/:id",
   roleMiddleware("city_admin", "department_head"),
   updateResource
 );
 
-// PATCH /api/resources/:id/deactivate — soft-delete a resource
+// PATCH /api/resources/:id/deactivate — soft-delete a resource (city_admin only)
 router.patch(
   "/:id/deactivate",
   roleMiddleware("city_admin"),

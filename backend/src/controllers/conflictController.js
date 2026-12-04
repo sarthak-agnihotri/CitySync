@@ -1,10 +1,18 @@
+/**
+ * Conflict Controller
+ * Manages inter-departmental project conflicts: listing, detail view, draft simulation, and resolution.
+ */
+
 const Conflict = require("../models/Conflict");
 const Project = require("../models/Project");
 const { checkConflictsDraft } = require("../utils/conflictDetector");
 const { logAudit, createNotification } = require("../utils/notifyAudit");
 const User = require("../models/User");
 
-// ─── GET ALL CONFLICTS ────────────────────────────────────────────────────────
+/**
+ * List conflicts with optional filters (status, severity, conflictType, department).
+ * RBAC: Officers only see conflicts involving their own department; heads/admins can filter freely.
+ */
 const getConflicts = async (req, res) => {
   try {
     const { status, severity, conflictType, department } = req.query;
@@ -14,7 +22,7 @@ const getConflicts = async (req, res) => {
     if (severity) filter.severity = severity;
     if (conflictType) filter.conflictType = conflictType;
 
-    // Officers can see only conflicts involving their department
+    // RBAC: Restrict officers to conflicts involving their assigned department
     if (req.user.role === "officer") {
       if (!req.user.department) {
         return res.status(403).json({
@@ -27,6 +35,7 @@ const getConflicts = async (req, res) => {
       filter.departmentsInvolved = department;
     }
 
+    // Populate both conflicting projects, involved departments, and resolver metadata
     const conflicts = await Conflict.find(filter)
       .populate("projectA", "title category status startDate endDate coordinates zone address")
       .populate("projectB", "title category status startDate endDate coordinates zone address")
@@ -46,9 +55,13 @@ const getConflicts = async (req, res) => {
   }
 };
 
-// ─── GET CONFLICT BY ID ───────────────────────────────────────────────────────
+/**
+ * Fetch a single conflict by ID with nested project department contact details.
+ * RBAC: Officers can only view conflicts where their department is involved.
+ */
 const getConflictById = async (req, res) => {
   try {
+    // Nested populate fetches each project's owning department and contact email
     const conflict = await Conflict.findById(req.params.id)
       .populate({
         path: "projectA",
@@ -65,7 +78,7 @@ const getConflictById = async (req, res) => {
       return res.status(404).json({ message: "Conflict not found" });
     }
 
-    // Officers can access only conflicts involving their department
+    // RBAC: Ensure officers cannot inspect conflicts outside their department
     if (req.user.role === "officer") {
       if (!req.user.department) {
         return res.status(403).json({
@@ -98,7 +111,10 @@ const getConflictById = async (req, res) => {
   }
 };
 
-// ─── CHECK DRAFT CONFLICTS (SIMULATION) ──────────────────────────────────────
+/**
+ * Simulate potential spatial/temporal conflicts for a draft project before saving it.
+ * Passes the officer's department when applicable so simulation respects department scope.
+ */
 const checkDraft = async (req, res) => {
   try {
     const { startDate, endDate, coordinates, zone, excludeProjectId } = req.body;
@@ -109,6 +125,7 @@ const checkDraft = async (req, res) => {
       });
     }
 
+    // Run dry-run conflict detection without persisting any Conflict documents
     const potentialConflicts = await checkConflictsDraft(
   { startDate, endDate, coordinates, zone },
   excludeProjectId,
@@ -126,7 +143,10 @@ const checkDraft = async (req, res) => {
   }
 };
 
-// ─── RESOLVE CONFLICT ─────────────────────────────────────────────────────────
+/**
+ * Mark a conflict as "resolved" or "ignored", notify all department heads,
+ * and record the state transition in the audit log.
+ */
 const resolveConflict = async (req, res) => {
   try {
     const { resolutionNotes, status } = req.body;
@@ -149,8 +169,10 @@ const resolveConflict = async (req, res) => {
       });
     }
 
+    // Snapshot prior state for before/after audit diffing
     const previousState = conflict.toObject();
 
+    // Update conflict resolution fields and attribution
     conflict.status = status || "resolved";
     conflict.resolutionNotes =
       resolutionNotes || "Resolved via inter-departmental consensus";
@@ -160,7 +182,7 @@ const resolveConflict = async (req, res) => {
 
     await conflict.save();
 
-    // Notify all department heads, including the central head
+    // Notify all department heads (including central head) without failing the request on notification error
     try {
       const deptHeads = await User.find({
         role: "department_head"
@@ -182,6 +204,7 @@ const resolveConflict = async (req, res) => {
       );
     }
 
+    // Persist audit trail entry with previous and new conflict snapshots
     await logAudit({
       action: "CONFLICT_RESOLVED",
       performedBy: req.user.userId,

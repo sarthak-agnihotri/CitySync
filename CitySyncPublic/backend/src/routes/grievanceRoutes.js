@@ -1,3 +1,10 @@
+/**
+ * grievanceRoutes.js
+ * Express router for public grievance stats/tracking/map, authenticated complaint
+ * submission/actions, and citizen in-portal notifications.
+ * Mounted at /api/citizen/grievances in app.js.
+ */
+
 const express = require("express");
 const router = express.Router();
 const upload = require("../middleware/uploadMiddleware");
@@ -16,12 +23,12 @@ const {
   markAllNotificationsRead
 } = require("../controllers/grievanceController");
 
-// Public endpoints
+// Public endpoints (accessible without signing in)
 router.get("/stats", getPublicStats);
 router.get("/map", getMapGrievances);
 router.get("/track/:ticketId", trackGrievance);
 router.post("/:ticketId/upvote", (req, res, next) => {
-  // Optional auth: try to extract user if bearer token is present
+  // Optional auth: try to extract user if bearer token is present, otherwise allow anonymous upvote
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith("Bearer ")) {
     return citizenAuthMiddleware(req, res, next);
@@ -29,13 +36,13 @@ router.post("/:ticketId/upvote", (req, res, next) => {
   next();
 }, upvoteGrievance);
 
-// Authenticated citizen endpoints
+// Authenticated citizen endpoints (require valid JWT; submit accepts up to 3 image files)
 router.post("/submit", citizenAuthMiddleware, upload.array("images", 3), submitGrievance);
 router.get("/my-complaints", citizenAuthMiddleware, getMyGrievances);
 router.post("/:ticketId/rate", citizenAuthMiddleware, rateGrievance);
 router.post("/:ticketId/reopen", citizenAuthMiddleware, reopenGrievance);
 
-// In-portal notification endpoints
+// In-portal notification endpoints for the signed-in citizen
 router.get("/notifications", citizenAuthMiddleware, getNotifications);
 router.patch("/notifications/:id/read", citizenAuthMiddleware, markNotificationRead);
 router.post("/notifications/read-all", citizenAuthMiddleware, markAllNotificationsRead);

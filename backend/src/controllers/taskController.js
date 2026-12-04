@@ -1,4 +1,11 @@
 
+/**
+ * Task Controller
+ *
+ * Manages milestone-level tasks assigned to department officers: creating and
+ * assigning tasks (with milestone date-window validation), listing tasks per
+ * milestone or per officer, updating task progress/details, and deleting tasks.
+ */
 const Task = require("../models/Task");
 const Milestone = require("../models/Milestone");
 const Project = require("../models/Project");
@@ -9,7 +16,8 @@ const {
   createNotification
 } = require("../utils/notifyAudit");
 
-// Check whether user can manage tasks for a project
+// RBAC helper: true if user can create, edit all fields, or delete tasks on the project
+// (city_admin, central department_head with no department, or owning department_head)
 const canManageTasks = (user, project) => {
   if (user.role === "city_admin") return true;
 
@@ -27,7 +35,8 @@ const canManageTasks = (user, project) => {
   );
 };
 
-// Check whether user can view tasks for a project
+// RBAC helper: true if user can view tasks on the project
+// (city_admin, central department_head, or any member of the project's department)
 const canViewTasks = (user, project) => {
   if (user.role === "city_admin") return true;
 
@@ -45,7 +54,9 @@ const canViewTasks = (user, project) => {
   );
 };
 
-// CREATE AND ASSIGN TASK
+// ─── CREATE AND ASSIGN TASK ───────────────────────────────────────────────────
+// Creates a task under a milestone, validates officer department match and
+// milestone date boundaries, then notifies the officer and logs an audit entry.
 const createTask = async (req, res) => {
   try {
     const { milestoneId } = req.params;
@@ -93,6 +104,7 @@ const createTask = async (req, res) => {
       });
     }
 
+    // RBAC: Only managers of the project's department (or admins/central heads) can assign tasks
     if (!canManageTasks(req.user, project)) {
       return res.status(403).json({
         message: "You cannot assign tasks for this department"
@@ -122,6 +134,7 @@ const createTask = async (req, res) => {
       });
     }
 
+    // Ensure the assignee belongs to the same department as the milestone
     if (
       officer.department?.toString() !==
       milestone.department.toString()
@@ -139,6 +152,7 @@ const createTask = async (req, res) => {
       });
     }
 
+    // Enforce that the task due date falls within the parent milestone's schedule
     if (
       taskDueDate < milestone.startDate ||
       taskDueDate > milestone.dueDate
@@ -213,7 +227,9 @@ const createTask = async (req, res) => {
 };
 
 
-// GET TASKS FOR A MILESTONE
+// ─── GET TASKS FOR A MILESTONE ────────────────────────────────────────────────
+// Lists tasks under a milestone sorted by dueDate; officers only see tasks
+// assigned to themselves.
 const getMilestoneTasks = async (req, res) => {
   try {
     const milestone = await Milestone.findById(
@@ -244,7 +260,7 @@ const getMilestoneTasks = async (req, res) => {
       milestone: milestone._id
     };
 
-    // Officers can only view their own assigned tasks
+    // RBAC: Officers can only view their own assigned tasks within the milestone
     if (req.user.role === "officer") {
       filter.assignedTo = req.user.userId;
     }
@@ -276,7 +292,8 @@ const getMilestoneTasks = async (req, res) => {
 };
 
 
-// GET MY ASSIGNED TASKS
+// ─── GET MY ASSIGNED TASKS ────────────────────────────────────────────────────
+// Returns all tasks assigned to the currently authenticated user, sorted by dueDate.
 const getMyTasks = async (req, res) => {
   try {
     const tasks = await Task.find({
@@ -302,7 +319,9 @@ const getMyTasks = async (req, res) => {
 };
 
 
-// UPDATE TASK
+// ─── UPDATE TASK ──────────────────────────────────────────────────────────────
+// Updates a task: assigned officers can only update `status`, while managers
+// (department heads / admins) can update title, description, dueDate, priority, and status.
 const updateTask = async (req, res) => {
   try {
     const task = await Task.findById(req.params.id);
@@ -321,6 +340,7 @@ const updateTask = async (req, res) => {
       });
     }
 
+    // RBAC: Allow either a project manager or the specific officer assigned to this task
     const isManager = canManageTasks(req.user, project);
     const isAssignedOfficer =
       req.user.role === "officer" &&
@@ -351,7 +371,7 @@ const updateTask = async (req, res) => {
 
     const previousState = task.toObject();
 
-    // Officers can only update task status
+    // Officers are restricted to updating only the task's execution status
     if (isAssignedOfficer) {
       if (
         Object.keys(req.body).some(
@@ -374,6 +394,7 @@ const updateTask = async (req, res) => {
 
       task.status = req.body.status;
     } else {
+      // Managers can update whitelisted task metadata and re-validate dueDate against milestone
       const allowedFields = [
         "title",
         "description",
@@ -450,7 +471,9 @@ const updateTask = async (req, res) => {
 };
 
 
-// DELETE TASK
+// ─── DELETE TASK ──────────────────────────────────────────────────────────────
+// Permanently deletes a task (managers only, and only on active projects) and
+// records the previous state in the audit log.
 const deleteTask = async (req, res) => {
   try {
     const task = await Task.findById(req.params.id);

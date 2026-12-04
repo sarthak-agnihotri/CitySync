@@ -1,9 +1,17 @@
 
+/**
+ * Authentication Middleware
+ * -----------------------
+ * Verifies the incoming JWT Bearer token on protected routes,
+ * loads the corresponding user from MongoDB, and attaches `req.user`
+ * for downstream route handlers and role checks.
+ */
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
 const authMiddleware = async (req, res, next) => {
   try {
+    // Expect standard "Authorization: Bearer <token>" header
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -12,10 +20,13 @@ const authMiddleware = async (req, res, next) => {
       });
     }
 
+    // Extract the raw JWT string after "Bearer "
     const token = authHeader.split(" ")[1];
 
+    // Verify signature and expiration using the server's JWT secret
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
+    // Fetch fresh user details and department name (excludes password)
     const user = await User.findById(decoded.userId)
       .select("_id name email role department")
       .populate("department", "name");
@@ -26,6 +37,7 @@ const authMiddleware = async (req, res, next) => {
       });
     }
 
+    // Attach normalized user context to req.user for controllers & RBAC
     req.user = {
       id: user._id.toString(),
       userId: user._id.toString(),
@@ -38,6 +50,7 @@ const authMiddleware = async (req, res, next) => {
 
     next();
   } catch (error) {
+    // Distinguish token validation/expiry errors (401) from unexpected server errors (500)
     if (
       error.name === "JsonWebTokenError" ||
       error.name === "TokenExpiredError"

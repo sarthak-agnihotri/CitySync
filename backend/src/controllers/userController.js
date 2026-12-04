@@ -1,9 +1,16 @@
 
+/**
+ * User Controller
+ *
+ * Handles user administration and department staffing: assigning users to active
+ * departments, listing all users, querying officers per department, and creating
+ * officer or department head accounts (including the single central head).
+ */
 const User = require("../models/User");
 const Department = require("../models/Department");
 const bcrypt = require("bcryptjs");
 
-// Assign a department to a user
+// Assigns an active department to an existing user account.
 const assignDepartment = async (req, res) => {
   try {
     const { departmentId } = req.body;
@@ -23,6 +30,7 @@ const assignDepartment = async (req, res) => {
       });
     }
 
+    // Only allow assignment to departments that are currently active
     const department = await Department.findOne({
       _id: departmentId,
       isActive: true
@@ -34,6 +42,7 @@ const assignDepartment = async (req, res) => {
       });
     }
 
+    // Persist the department reference on the user record
     user.department = department._id;
     await user.save();
 
@@ -51,6 +60,7 @@ const assignDepartment = async (req, res) => {
       }
     });
   } catch (error) {
+    // Handle malformed MongoDB ObjectIds cleanly
     if (error.name === "CastError") {
       return res.status(400).json({
         message: "Invalid user ID or department ID"
@@ -64,6 +74,7 @@ const assignDepartment = async (req, res) => {
   }
 };
 
+// Lists all users (excluding sensitive fields like password) sorted newest first.
 const getUsers = async (req, res) => {
   try {
     const users = await User.find()
@@ -84,11 +95,13 @@ const getUsers = async (req, res) => {
 };
 
 
+// Returns all officers assigned to a specific department, enforcing department-head RBAC.
 const getDepartmentOfficers = async (req, res) => {
   try {
     const { departmentId } = req.params;
 
-    // Assigned Department Heads can access only their own department.
+    // RBAC: Assigned Department Heads can access only their own department.
+    // Central Department Heads (department === null) and City Admins can view any department.
     if (
       req.user.role === "department_head" &&
       req.user.department &&
@@ -125,7 +138,7 @@ const getDepartmentOfficers = async (req, res) => {
 };
 
 
-// Create a new department officer
+// Creates a new officer account bound to an active department.
 const createOfficer = async (req, res) => {
   try {
     const { name, email, password, departmentId } = req.body;
@@ -196,6 +209,7 @@ const createOfficer = async (req, res) => {
     });
 
   } catch (error) {
+    // Handle race-condition duplicate key error on unique email index
     if (error.code === 11000) {
       return res.status(409).json({
         message: "Email already registered"
@@ -216,7 +230,7 @@ const createOfficer = async (req, res) => {
   }
 };
 
-// Create the central department head
+// Creates either a department-specific head or the single central department head (department: null).
 const createDepartmentHead = async (req, res) => {
   try {
     const { name, email, password, department } = req.body;
@@ -245,7 +259,7 @@ const createDepartmentHead = async (req, res) => {
       });
     }
 
-    // Validate department if provided
+    // Validate department if provided; otherwise enforce singleton central head rule
     if (department) {
       const departmentExists = await Department.findById(department);
 
@@ -255,7 +269,7 @@ const createDepartmentHead = async (req, res) => {
         });
       }
     } else {
-      // Only one central department head is allowed
+      // Only one central department head (department === null) is allowed city-wide
       const existingHead = await User.findOne({
         role: "department_head",
         department: null

@@ -1,14 +1,22 @@
 
+/**
+ * Auth Controller
+ * Handles public user registration and JWT-based authentication for CitySync staff.
+ */
+
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
-// Register a new user
+/**
+ * Register a new user account.
+ * Validates input, enforces unique email, hashes the password, and assigns the default "officer" role.
+ */
 const register = async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
-    // Check required fields
+    // Validate required registration fields and minimum password length
     if (!name || !email || !password) {
       return res.status(400).json({
         message: "Name, email and password are required"
@@ -21,7 +29,7 @@ const register = async (req, res) => {
       });
     }
 
-    // Check if email already exists
+    // Normalize email before checking for duplicate accounts
     const existingUser = await User.findOne({
       email: email.toLowerCase().trim()
     });
@@ -32,10 +40,10 @@ const register = async (req, res) => {
       });
     }
 
-    // Hash password
+    // Hash password with bcrypt (10 salt rounds) before persisting
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Create user; public registration always gets officer role
+    // Public sign-ups are always scoped to the least-privileged "officer" role
     const user = await User.create({
       name: name.trim(),
       email: email.toLowerCase().trim(),
@@ -53,6 +61,7 @@ const register = async (req, res) => {
       }
     });
   } catch (error) {
+    // Handle MongoDB unique index race condition on email
     if (error.code === 11000) {
       return res.status(409).json({
         message: "Email already registered"
@@ -64,7 +73,10 @@ const register = async (req, res) => {
   }
 };
 
-// Login existing user
+/**
+ * Authenticate an existing user and issue a signed JWT.
+ * Verifies credentials against the stored bcrypt hash and returns user profile + token.
+ */
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -75,7 +87,7 @@ const login = async (req, res) => {
       });
     }
 
-    // Password is excluded by default, so explicitly select it
+    // Password field has select: false in schema, so explicitly include it for verification
     const user = await User.findOne({
       email: email.toLowerCase().trim()
     }).select("+password");
@@ -86,7 +98,7 @@ const login = async (req, res) => {
       });
     }
 
-    // Compare entered password with stored hash
+    // Verify plaintext password against stored bcrypt hash
     const isMatch = await bcrypt.compare(password, user.password);
 
     if (!isMatch) {
@@ -95,7 +107,7 @@ const login = async (req, res) => {
       });
     }
 
-    // Generate JWT
+    // Sign JWT containing userId and role for downstream RBAC middleware
     const token = jwt.sign(
       {
         userId: user._id,

@@ -1,3 +1,10 @@
+/**
+ * app.js
+ * Configures and exports the Express application for CitySyncPublic:
+ * sets up CORS, body parsing, static file serving for uploads, API routes,
+ * health-check endpoints, and centralized error handling.
+ */
+
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
@@ -8,14 +15,16 @@ const grievanceRoutes = require("./routes/grievanceRoutes");
 
 const app = express();
 
+// Build list of allowed frontend origins from environment or local Vite dev defaults
 const allowedOrigins = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(",").map((o) => o.trim())
   : ["http://localhost:5174", "http://127.0.0.1:5174", "http://localhost:5173", "http://127.0.0.1:5173"];
 
+// Enable Cross-Origin Resource Sharing for frontend clients and credentialed requests
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin) return callback(null, true);
+      if (!origin) return callback(null, true); // Allow non-browser clients (e.g., curl, Postman)
       if (
         allowedOrigins.includes(origin) ||
         origin.endsWith(".vercel.app") ||
@@ -31,13 +40,14 @@ app.use(
   })
 );
 
+// Parse incoming JSON and URL-encoded request bodies
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Serve uploaded grievance photos statically
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 
-// Health Checks
+// Health Checks (used for uptime monitoring and quick backend verification)
 app.get("/", (req, res) => {
   res.json({ status: "ok", service: "CitySync Citizen Grievance Portal API", port: 5001 });
 });
@@ -54,6 +64,7 @@ app.use("/api/citizen/grievances", grievanceRoutes);
 app.use((err, req, res, next) => {
   console.error("API Error:", err.message);
 
+  // Handle Multer-specific file upload errors (e.g., file > 5 MB)
   if (err instanceof require("multer").MulterError) {
     if (err.code === "LIMIT_FILE_SIZE") {
       return res.status(400).json({
@@ -68,6 +79,7 @@ app.use((err, req, res, next) => {
     });
   }
 
+  // Handle custom 400 validation errors (e.g., invalid image file type)
   if (err.statusCode === 400) {
     return res.status(400).json({
       success: false,
@@ -75,6 +87,7 @@ app.use((err, req, res, next) => {
     });
   }
 
+  // Fallback for unhandled server errors
   return res.status(500).json({
     success: false,
     message: "Something went wrong on the server."

@@ -1,3 +1,9 @@
+/**
+ * Project Routes (/api/projects)
+ * ------------------------------
+ * Core endpoints for city infrastructure projects, including timeline/calendar
+ * schedule views and CRUD operations (which trigger automatic conflict detection).
+ */
 const express = require("express");
 const router = express.Router();
 
@@ -17,11 +23,11 @@ const {
 // All project routes require authentication
 router.use(authMiddleware);
 
-// Scheduling / Timeline routes (registered before /:id)
+// Scheduling / Timeline routes (registered before /:id to avoid route collision)
 router.get("/schedule/timeline", getTimelineSchedule);
 router.get("/schedule/calendar", getCalendarSchedule);
 
-// Project CRUD
+// Project CRUD (read open to all authenticated users; write restricted to operational roles)
 router.get("/", getAllProjects);
 router.get("/:id", getProjectById);
 router.post("/", roleMiddleware("city_admin", "department_head", "officer"), createProject);

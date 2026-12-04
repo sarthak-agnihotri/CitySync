@@ -1,31 +1,42 @@
+/**
+ * Project.js — Mongoose Schema for Civic Infrastructure Projects
+ * Stores project metadata, geolocation coordinates, schedule dates, budget,
+ * and lifecycle status used by the Conflict Detection Engine and Project Registry.
+ */
+
 const mongoose = require("mongoose");
 
 const projectSchema = new mongoose.Schema(
   {
+    // Project name displayed on dashboards and maps
     title: {
       type: String,
       required: true,
       trim: true
     },
 
+    // Scope of work and engineering details
     description: {
       type: String,
       default: "",
       trim: true
     },
 
+    // Lead municipal department executing the project
     department: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Department",
       required: true
     },
 
+    // Staff member who registered the project
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true
     },
 
+    // Infrastructure sector used for categorization and filtering
     category: {
       type: String,
       enum: [
@@ -39,18 +50,21 @@ const projectSchema = new mongoose.Schema(
       required: true
     },
 
+    // Administrative city zone (used in zone-overlap conflict checks)
     zone: {
       type: String,
       required: true,
       trim: true
     },
 
+    // Street-level site address
     address: {
       type: String,
       required: true,
       trim: true
     },
 
+    // Validated GPS coordinates used to compute spatial proximity between projects
     coordinates: {
       latitude: {
         type: Number,
@@ -66,6 +80,7 @@ const projectSchema = new mongoose.Schema(
       }
     },
 
+    // Planned execution window (checked for date-overlap conflicts)
     startDate: {
       type: Date,
       required: true
@@ -76,6 +91,7 @@ const projectSchema = new mongoose.Schema(
       required: true
     },
 
+    // Financial tracking: planned estimate vs. actual expenditure
     estimatedBudget: {
       type: Number,
       default: 0,
@@ -88,6 +104,7 @@ const projectSchema = new mongoose.Schema(
       min: 0
     },
 
+    // Current approval/execution state of the project
     status: {
       type: String,
       enum: [
@@ -101,12 +118,14 @@ const projectSchema = new mongoose.Schema(
       default: "proposed"
     },
 
+    // Urgency level for scheduling and resource allocation
     priority: {
       type: String,
       enum: ["low", "medium", "high", "critical"],
       default: "medium"
     }
   },
+  // Automatically manage createdAt and updatedAt timestamps
   { timestamps: true }
 );
 

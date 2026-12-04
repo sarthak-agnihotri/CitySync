@@ -1,17 +1,32 @@
+/**
+ * test-apis.js
+ * End-to-end API verification script for CitySyncPublic.
+ * Spins up an ephemeral HTTP server on port 5009, exercises health, stats,
+ * citizen auth, grievance submission, tracking, and personal complaint routes,
+ * then closes the server and database connection.
+ */
+
 require("dotenv").config();
 const http = require("http");
 const app = require("./src/app");
 const connectDB = require("./src/config/db");
 const mongoose = require("mongoose");
 
+/**
+ * Runs sequential smoke tests against the Express app using Node's built-in http module.
+ */
 const runTests = async () => {
   console.log("=== Starting CitySyncPublic API Verification ===");
   await connectDB();
 
+  // Start temporary test server on port 5009 so it doesn't conflict with the main server
   const server = http.createServer(app);
   await new Promise((resolve) => server.listen(5009, "127.0.0.1", resolve));
   const baseUrl = "http://127.0.0.1:5009";
 
+  /**
+   * Minimal HTTP request helper supporting JSON payloads and Bearer auth headers.
+   */
   const request = (method, path, data, token) => {
     return new Promise((resolve, reject) => {
       const u = new URL(baseUrl + path);
@@ -56,7 +71,7 @@ const runTests = async () => {
     const stats = await request("GET", "/api/citizen/grievances/stats");
     console.log("3. GET /api/citizen/grievances/stats ->", stats.status, stats.data.stats ? "PASS" : "FAIL");
 
-    // 3. Citizen Registration
+    // 3. Citizen Registration (uses timestamped email to avoid duplicate key conflicts)
     const testEmail = `tester_${Date.now()}@citysync.gov`;
     const reg = await request("POST", "/api/citizen/auth/register", {
       name: "Verification Tester",
@@ -104,6 +119,7 @@ const runTests = async () => {
   } catch (err) {
     console.error("Test failed:", err);
   } finally {
+    // Always tear down the test server and DB connection before exiting
     server.close();
     await mongoose.disconnect();
     process.exit(0);
