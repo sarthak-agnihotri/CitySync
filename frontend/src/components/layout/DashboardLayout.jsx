@@ -71,7 +71,7 @@ export function DashboardLayout() {
           unreadCount={unreadCount}
           onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
         />
-        <main className="p-4 sm:p-8 flex-1">
+        <main className="w-full min-w-0 p-3 sm:p-5 lg:p-8 flex-1 overflow-x-hidden">
           <Outlet context={{ refreshUnreadCount: fetchUnreadCount }} />
         </main>
       </div>

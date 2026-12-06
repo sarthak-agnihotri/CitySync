@@ -12,9 +12,9 @@ export function TopBar({ title, onRefresh, isRefreshing, unreadCount = 0, onTogg
   const { t } = useLanguage();
 
   return (
-    <header className="sticky top-0 z-30 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] px-4 sm:px-8 py-3 transition-colors">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-30 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] px-2 sm:px-8 py-3 transition-colors">
+      <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           <button
             type="button"
             className="md:hidden p-2 rounded-md border border-[var(--border-strong)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-secondary)] cursor-pointer"
@@ -24,7 +24,7 @@ export function TopBar({ title, onRefresh, isRefreshing, unreadCount = 0, onTogg
             <Menu className="w-5 h-5" aria-hidden="true" />
           </button>
           <div>
-            <h1 className="text-base sm:text-lg font-bold text-[var(--text-primary)] tracking-tight">
+            <h1 className="text-sm sm:text-lg font-bold text-[var(--text-primary)] tracking-tight whitespace-nowrap truncate">
               {title}
             </h1>
             <span className="hidden sm:block text-[11px] text-[var(--text-muted)] -mt-0.5">
@@ -33,7 +33,7 @@ export function TopBar({ title, onRefresh, isRefreshing, unreadCount = 0, onTogg
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="flex items-center justify-end gap-1.5 sm:gap-3 shrink-0 w-full sm:w-auto">
           {/* Public Portal Link */}
           <Link
             to="/"
@@ -48,7 +48,7 @@ export function TopBar({ title, onRefresh, isRefreshing, unreadCount = 0, onTogg
           <LanguageToggle />
 
           {/* Theme Toggle Button */}
-          <ThemeToggle />
+          <ThemeToggle compact />
 
           {/* Refresh Data Button */}
           {onRefresh && (
