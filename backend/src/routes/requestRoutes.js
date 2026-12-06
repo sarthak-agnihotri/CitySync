@@ -36,21 +36,21 @@ router.get("/:id", getRequestById);
 // PATCH /api/requests/:id/approve — admins and department heads can approve
 router.patch(
   "/:id/approve",
-  roleMiddleware("city_admin", "department_head"),
+  roleMiddleware("city_admin"),
   approveRequest
 );
 
 // PATCH /api/requests/:id/reject — admins and department heads can reject
 router.patch(
   "/:id/reject",
-  roleMiddleware("city_admin", "department_head"),
+  roleMiddleware("city_admin"),
   rejectRequest
 );
 
 // PATCH /api/requests/:id/return — mark borrowed resource as returned
 router.patch(
   "/:id/return",
-  roleMiddleware("city_admin", "department_head"),
+  roleMiddleware("city_admin"),
   returnResource
 );
 
