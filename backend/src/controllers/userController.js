@@ -16,12 +16,6 @@ const assignDepartment = async (req, res) => {
     const { departmentId } = req.body;
     const { userId } = req.params;
 
-    if (!departmentId) {
-      return res.status(400).json({
-        message: "Department ID is required"
-      });
-    }
-
     const user = await User.findById(userId);
 
     if (!user) {
@@ -30,7 +24,28 @@ const assignDepartment = async (req, res) => {
       });
     }
 
-    // Only allow assignment to departments that are currently active
+    // Allow City Admin to remove a user's department assignment.
+    if (departmentId === null || departmentId === "") {
+      user.department = null;
+      await user.save();
+
+      return res.status(200).json({
+        message: "Department assignment removed successfully",
+        user: {
+          id: user._id,
+          name: user.name,
+          email: user.email,
+          department: null
+        }
+      });
+    }
+
+    if (!departmentId) {
+      return res.status(400).json({
+        message: "Department ID is required"
+      });
+    }
+
     const department = await Department.findOne({
       _id: departmentId,
       isActive: true
@@ -42,7 +57,6 @@ const assignDepartment = async (req, res) => {
       });
     }
 
-    // Persist the department reference on the user record
     user.department = department._id;
     await user.save();
 
@@ -60,7 +74,6 @@ const assignDepartment = async (req, res) => {
       }
     });
   } catch (error) {
-    // Handle malformed MongoDB ObjectIds cleanly
     if (error.name === "CastError") {
       return res.status(400).json({
         message: "Invalid user ID or department ID"
@@ -320,10 +333,81 @@ const createDepartmentHead = async (req, res) => {
   }
 };
 
+
+// Updates an existing user's name and email.
+const updateUser = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { name, email } = req.body;
+
+    if (!name || !name.trim() || !email || !email.trim()) {
+      return res.status(400).json({
+        message: "Name and email are required"
+      });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+
+    const user = await User.findById(userId);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found"
+      });
+    }
+
+    // Check whether another account already uses this email.
+    const existingUser = await User.findOne({
+      email: normalizedEmail,
+      _id: { $ne: userId }
+    });
+
+    if (existingUser) {
+      return res.status(409).json({
+        message: "Email already registered to another user"
+      });
+    }
+
+    user.name = name.trim();
+    user.email = normalizedEmail;
+
+    await user.save();
+
+    return res.status(200).json({
+      message: "User updated successfully",
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        department: user.department
+      }
+    });
+
+  } catch (error) {
+    if (error.name === "CastError") {
+      return res.status(400).json({
+        message: "Invalid user ID"
+      });
+    }
+
+    if (error.code === 11000) {
+      return res.status(409).json({
+        message: "Email already registered"
+      });
+    }
+
+    return res.status(500).json({
+      message: "Failed to update user"
+    });
+  }
+};
+
 module.exports = {
   assignDepartment,
   getUsers,
   getDepartmentOfficers,
   createOfficer,
-  createDepartmentHead
+  createDepartmentHead,
+  updateUser
 };

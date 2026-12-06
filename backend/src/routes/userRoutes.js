@@ -12,7 +12,8 @@ const {
   getUsers,
   getDepartmentOfficers,
   createOfficer,
-  createDepartmentHead
+  createDepartmentHead,
+  updateUser
 } = require("../controllers/userController");
 
 const authMiddleware = require("../middleware/authMiddleware");
@@ -52,4 +53,10 @@ router.patch(
   assignDepartment
 );
 
+// PATCH /api/users/:userId — City Admin can update user details
+router.patch(
+  "/:userId",
+  roleMiddleware("city_admin"),
+  updateUser
+);
 module.exports = router;

@@ -26,12 +26,30 @@ export function UsersPage() {
   const [assignOpen, setAssignOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [selectedDeptId, setSelectedDeptId] = useState("");
+  // Edit User Modal
+  const [editUserOpen, setEditUserOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editForm, setEditForm] = useState({
+    name: "",
+    email: ""
+  });
   const [assigning, setAssigning] = useState(false);
   // Create Department Head Modal
   const [createHeadOpen, setCreateHeadOpen] = useState(false);
   const [creatingHead, setCreatingHead] = useState(false);
 
   const [headForm, setHeadForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    department: ""
+  });
+
+  const [createOfficerOpen, setCreateOfficerOpen] = useState(false);
+  const [creatingOfficer, setCreatingOfficer] = useState(false);
+
+  const [officerForm, setOfficerForm] = useState({
     name: "",
     email: "",
     password: "",
@@ -64,6 +82,42 @@ export function UsersPage() {
     return () => window.removeEventListener("citysync:refresh-data", handleRefresh);
   }, [loadData, hasLoadedOnce]);
 
+  const openEditModal = (user) => {
+    setEditingUser(user);
+    setEditForm({
+      name: user.name || "",
+      email: user.email || ""
+    });
+    setEditUserOpen(true);
+  };
+  const handleEditUserSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!editForm.name.trim() || !editForm.email.trim()) {
+      showToast("Name and email are required", "error");
+      return;
+    }
+
+   setSavingEdit(true);
+
+    try {
+      await UsersAPI.updateUser(editingUser._id, {
+        name: editForm.name.trim(),
+        email: editForm.email.trim()
+      });
+
+      showToast("User updated successfully", "success");
+      setEditUserOpen(false);
+      setEditingUser(null);
+      setEditForm({ name: "", email: "" });
+
+      await loadData();
+    } catch (err) {
+      showToast(err.message || "Failed to update user", "error");
+    } finally {
+      setSavingEdit(false);
+    }
+  };
   const openAssignModal = (user) => {
     setSelectedUser(user);
     const currDeptId =
@@ -76,11 +130,11 @@ export function UsersPage() {
 
   const handleAssignSubmit = async (e) => {
     e.preventDefault();
-    if (!selectedUser || !selectedDeptId) return;
+    if (!selectedUser) return;
 
     setAssigning(true);
     try {
-      await UsersAPI.assignDepartment(selectedUser._id, selectedDeptId);
+      await UsersAPI.assignDepartment(selectedUser._id, selectedDeptId||null);
       showToast(
         `Department updated for officer ${selectedUser.name}`,
         "success"
@@ -140,6 +194,54 @@ export function UsersPage() {
     }
   };
 
+
+  const handleCreateOfficerSubmit = async (e) => {
+    e.preventDefault();
+
+    if (
+      !officerForm.name.trim() ||
+      !officerForm.email.trim() ||
+      !officerForm.password ||
+      !officerForm.department
+    ) {
+      showToast("Please fill in all fields", "error");
+      return;
+    }
+
+    if (officerForm.password.length < 8) {
+      showToast("Password must be at least 8 characters", "error");
+      return;
+    }
+
+    setCreatingOfficer(true);
+
+    try {
+      await UsersAPI.createOfficer({
+        name: officerForm.name.trim(),
+        email: officerForm.email.trim(),
+        password: officerForm.password,
+        departmentId: officerForm.department
+      });
+
+      showToast("Officer created successfully", "success");
+
+      setCreateOfficerOpen(false);
+      setOfficerForm({
+        name: "",
+        email: "",
+        password: "",
+        department: ""
+      });
+
+      await loadData();
+    } catch (err) {
+      showToast(err.message || "Failed to create Officer", "error");
+    } finally {
+      setCreatingOfficer(false);
+    }
+  };
+
+
   const filteredUsers = users.filter((u) => {
     const q = search.toLowerCase();
     const matchesSearch =
@@ -161,13 +263,25 @@ export function UsersPage() {
           </p>
         </div>
 
-        <button
-          className="btn btn-primary"
-          onClick={() => setCreateHeadOpen(true)}
-        >
-          <UserCheck size={15} />
-          Create Department Head
-        </button>
+
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <button
+            className="btn btn-primary"
+            onClick={() => setCreateHeadOpen(true)}
+          >
+            <UserCheck size={15} />
+            Create Department Head
+          </button>
+
+          <button
+            className="btn btn-primary"
+            onClick={() => setCreateOfficerOpen(true)}
+          >
+            <Users size={15} />
+            Create Officer
+          </button>
+        </div>
+
       </div>
 
       <div className="page-actions">
@@ -271,6 +385,13 @@ export function UsersPage() {
                     <td className="text-right">
                       <button
                         className="btn btn-ghost btn-sm"
+                        onClick={() => openEditModal(u)}
+                      >
+                        Edit
+                      </button>
+
+                      <button
+                        className="btn btn-ghost btn-sm"
                         onClick={() => openAssignModal(u)}
                       >
                         <Building2 size={13} />
@@ -289,14 +410,13 @@ export function UsersPage() {
       <Modal
         isOpen={assignOpen}
         onClose={() => setAssignOpen(false)}
-        title={`Assign Department — ${selectedUser?.name}`}
+        title={`Manage Department — ${selectedUser?.name}`}
         size="sm"
       >
         <form onSubmit={handleAssignSubmit} className="modal-body">
           <div className="form-group">
-            <label>Select Municipal Department *</label>
+            <label>Select Municipal Department</label>
             <select
-              required
               value={selectedDeptId}
               onChange={(e) => setSelectedDeptId(e.target.value)}
             >
@@ -308,10 +428,12 @@ export function UsersPage() {
               ))}
             </select>
           </div>
+
           <p className="confirm-hint">
-            The selected officer will inherit visibility over equipment and requests under this
-            department.
+            Assign a department to this user or remove their current
+            department assignment.
           </p>
+
           <div className="modal-footer">
             <button
               type="button"
@@ -320,12 +442,44 @@ export function UsersPage() {
             >
               Cancel
             </button>
+
+            <button
+              type="button"
+              className="btn btn-ghost"
+              disabled={assigning || !selectedUser?.department}
+              onClick={async () => {
+                setSelectedDeptId("");
+                setAssigning(true);
+
+                try {
+                  await UsersAPI.assignDepartment(selectedUser._id, null);
+
+                  showToast(
+                    `Department removed for ${selectedUser.name}`,
+                    "success"
+                  );
+
+                  setAssignOpen(false);
+                  await loadData();
+                } catch (err) {
+                  showToast(
+                    err.message || "Failed to remove department",
+                    "error"
+                  );
+                } finally {
+                  setAssigning(false);
+                }
+              }}
+            >
+              Remove Department
+            </button>
+
             <button
               type="submit"
               className="btn btn-primary"
               disabled={assigning || !selectedDeptId}
             >
-              {assigning ? "Assigning..." : "Update Department"}
+              {assigning ? "Updating..." : "Update Department"}
             </button>
           </div>
         </form>
@@ -421,6 +575,153 @@ export function UsersPage() {
         </form>
       </Modal>
 
+
+      {/* Create Officer Modal */}
+      <Modal
+        isOpen={createOfficerOpen}
+        onClose={() => setCreateOfficerOpen(false)}
+        title="Create Field Officer"
+        size="md"
+      >
+        <form onSubmit={handleCreateOfficerSubmit} className="modal-body">
+          <div className="form-group">
+            <label>Full Name *</label>
+            <input
+              type="text"
+              required
+              value={officerForm.name}
+              onChange={(e) =>
+                setOfficerForm({ ...officerForm, name: e.target.value })
+              }
+              placeholder="Enter full name"
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Email Address *</label>
+            <input
+              type="email"
+              required
+              value={officerForm.email}
+              onChange={(e) =>
+                setOfficerForm({ ...officerForm, email: e.target.value })
+              }
+              placeholder="Enter email address"
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Password *</label>
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={officerForm.password}
+              onChange={(e) =>
+                setOfficerForm({ ...officerForm, password: e.target.value })
+              }
+              placeholder="Minimum 8 characters"
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Assigned Department *</label>
+            <select
+              required
+              value={officerForm.department}
+              onChange={(e) =>
+                setOfficerForm({ ...officerForm, department: e.target.value })
+              }
+            >
+              <option value="">Choose department...</option>
+              {departments.map((d) => (
+                <option key={d._id} value={d._id}>
+                  {d.name} ({d.code})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <p className="confirm-hint">
+            This account will have Field Officer permissions for the selected department.
+          </p>
+
+          <div className="modal-footer">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => setCreateOfficerOpen(false)}
+            >
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={creatingOfficer}
+            >
+              {creatingOfficer ? "Creating..." : "Create Officer"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+      {/* Edit User Modal */}
+      <Modal
+        isOpen={editUserOpen}
+        onClose={() => setEditUserOpen(false)}
+        title="Edit User Details"
+        size="md"
+      >
+        <form onSubmit={handleEditUserSubmit} className="modal-body">
+          <div className="form-group">
+            <label>Full Name *</label>
+            <input
+              type="text"
+              required
+              value={editForm.name}
+              onChange={(e) =>
+                setEditForm({ ...editForm, name: e.target.value })
+              }
+              placeholder="Enter full name"
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Email Address *</label>
+            <input
+              type="email"
+              required
+              value={editForm.email}
+              onChange={(e) =>
+                setEditForm({ ...editForm, email: e.target.value })
+              }
+              placeholder="Enter email address"
+            />
+          </div>
+
+          <p className="confirm-hint">
+            Only the user's name and email will be updated. Their role and department will remain unchanged.
+          </p>
+
+          <div className="modal-footer">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => setEditUserOpen(false)}
+            >
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={savingEdit}
+            >
+              {savingEdit ? "Saving..." : "Save Changes"}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }
