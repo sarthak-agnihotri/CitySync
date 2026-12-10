@@ -1,4 +1,8 @@
-
+/**
+ * @what Controller for staff registration and login.
+ * @why  Authenticates municipal staff and issues signed JWT tokens containing user ID and role.
+ * @how  Validates credentials with bcryptjs, signs a JWT using JWT_SECRET, and returns user profile + token.
+ */
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");

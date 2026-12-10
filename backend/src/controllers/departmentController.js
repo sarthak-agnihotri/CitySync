@@ -1,4 +1,8 @@
-
+/**
+ * @what Controller for CRUD operations on municipal departments.
+ * @why  Lets City Admins maintain the city's agency directory while allowing staff to view active departments.
+ * @how  Queries and updates the Department collection and logs administrative changes.
+ */
 const Department = require("../models/Department");
 
 // Create a department

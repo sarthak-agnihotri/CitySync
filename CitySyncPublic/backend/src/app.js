@@ -1,3 +1,8 @@
+/**
+ * @what Assembles the Citizen Portal Express app, CORS, static /uploads serving, and error handler.
+ * @why  Provides the public HTTP API for citizen accounts, photo uploads, and grievance tracking.
+ * @how  Configures CORS and JSON/urlencoded parsers, serves /uploads statically, mounts /api/citizen/* routes, and handles Multer errors.
+ */
 const express = require("express");
 const cors = require("cors");
 const path = require("path");

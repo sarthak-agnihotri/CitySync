@@ -1,3 +1,8 @@
+/**
+ * @what Express router for /api/conflicts endpoints.
+ * @why  Exposes conflict listing, draft clash simulation, and conflict resolution.
+ * @how  Applies authMiddleware to all routes and restricts PUT /:id/resolve to city_admin and department_head.
+ */
 const express = require("express");
 const router = express.Router();
 

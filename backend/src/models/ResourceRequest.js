@@ -1,4 +1,8 @@
-
+/**
+ * @what Mongoose schema for inter-departmental machinery borrowing requests.
+ * @why  Manages the requisition lifecycle from request submission to approval, usage, and return.
+ * @how  Links requested Resource, requesting/owning departments, quantity, dates, and approval state.
+ */
 const mongoose = require("mongoose");
 
 const resourceRequestSchema = new mongoose.Schema(

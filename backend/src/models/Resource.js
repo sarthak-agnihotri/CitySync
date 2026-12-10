@@ -1,4 +1,8 @@
-
+/**
+ * @what Mongoose schema for shared heavy machinery and equipment.
+ * @why  Enables cross-department visibility of idle equipment so agencies avoid redundant rentals.
+ * @how  Tracks resource name, type, owning department, total/available quantities, and operational status.
+ */
 const mongoose = require("mongoose");
 
 const resourceSchema = new mongoose.Schema(

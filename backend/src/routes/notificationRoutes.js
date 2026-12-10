@@ -1,4 +1,8 @@
-
+/**
+ * @what Express router for /api/notifications endpoints.
+ * @why  Provides authenticated staff access to their personal alert inbox.
+ * @how  Applies authMiddleware and maps read/update routes to notificationController.
+ */
 const express = require("express");
 const router = express.Router();
 

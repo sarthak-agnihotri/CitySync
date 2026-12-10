@@ -1,4 +1,8 @@
-
+/**
+ * @what Controller for staff user administration.
+ * @why  Allows City Admins to create officer/department_head accounts and assign users to departments.
+ * @how  Hashes passwords with bcryptjs, validates roles/departments, and updates User documents.
+ */
 const User = require("../models/User");
 const Department = require("../models/Department");
 const bcrypt = require("bcryptjs");

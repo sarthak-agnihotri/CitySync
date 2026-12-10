@@ -1,3 +1,8 @@
+/**
+ * @what Establishes the MongoDB connection for the Municipal Staff backend.
+ * @why  Centralizes database connection and error handling so the server fails fast if MongoDB is unreachable.
+ * @how  Loads MONGO_URI from .env (defaulting to local citysync DB) and connects via Mongoose.
+ */
 const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, "../../.env") });
 const mongoose = require("mongoose");

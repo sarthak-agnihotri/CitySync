@@ -15,6 +15,7 @@ import { GrievanceAPI } from "../api/client";
 import { LocationPickerMap } from "../components/common/LocationPickerMap";
 
 const CATEGORY_DATA = [
+  { id: "auto", labelEn: "Auto-Detect with AI / ML (Recommended)", labelHi: "AI / ML द्वारा स्वतः पहचान (अनुशंसित)", deptEn: "Auto-routed from your description", deptHi: "विवरण के आधार पर स्वतः विभाग चयन" },
   { id: "pothole", labelEn: "Pothole / Road Damage", labelHi: "गड्ढा / टूटी सड़क", deptEn: "Public Works Dept", deptHi: "लोक निर्माण विभाग (PWD)" },
   { id: "broken_road", labelEn: "Broken / Unpaved Road", labelHi: "टूटी / कच्ची सड़क", deptEn: "Public Works Dept", deptHi: "लोक निर्माण विभाग (PWD)" },
   { id: "water_leakage", labelEn: "Water Pipe Rupture / Leak", labelHi: "पानी की पाइपलाइन रिसाव / टूटन", deptEn: "Water Supply Board", deptHi: "जल आपूर्ति बोर्ड" },
@@ -43,7 +44,7 @@ export function FileComplaintPage() {
     citizenName: user?.name || "",
     citizenPhone: user?.phone || "",
     citizenEmail: user?.email || "",
-    category: "pothole",
+    category: "auto",
     title: "",
     description: "",
     zone: "Zone 1 - Central Ward",
@@ -57,6 +58,7 @@ export function FileComplaintPage() {
   const [locating, setLocating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submittedTicket, setSubmittedTicket] = useState(null);
+  const [submittedGrievance, setSubmittedGrievance] = useState(null);
 
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files);
@@ -136,6 +138,7 @@ export function FileComplaintPage() {
 
       const res = await GrievanceAPI.submit(formPayload);
       setSubmittedTicket(res.grievance.ticketId);
+      setSubmittedGrievance(res.grievance);
       addToast(isHindi ? "शिकायत सफलतापूर्वक दर्ज की गई!" : "Complaint registered successfully!", "success");
     } catch (err) {
       addToast(err.message || (isHindi ? "शिकायत दर्ज करने में विफल" : "Failed to lodge grievance"), "error");
@@ -170,6 +173,33 @@ export function FileComplaintPage() {
             </p>
           </div>
 
+          {submittedGrievance && (
+            <div className="mb-6 p-4 rounded-xl bg-[var(--bg-surface-secondary)] border border-[var(--border-subtle)] w-full text-left text-xs space-y-1.5">
+              <div className="font-bold text-[var(--text-primary)] uppercase tracking-wider text-[10px]">
+                {submittedGrievance.mlPrediction
+                  ? (isHindi ? "AI / ML स्मार्ट रूटिंग परिणाम" : "AI / ML Smart Routing Summary")
+                  : (isHindi ? "विभाग विवरण" : "Routing Summary")}
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--text-muted)]">{isHindi ? "विभाग" : "Department"}:</span>
+                <span className="font-semibold text-[var(--text-primary)]">{submittedGrievance.assignedDepartment}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--text-muted)]">{isHindi ? "श्रेणी" : "Category"}:</span>
+                <span className="font-semibold capitalize text-[var(--text-primary)]">{submittedGrievance.category?.replace(/_/g, " ")}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--text-muted)]">{isHindi ? "प्राथमिकता" : "Priority"}:</span>
+                <span className="font-bold uppercase text-amber-700 dark:text-amber-400">{submittedGrievance.priority}</span>
+              </div>
+              {submittedGrievance.mlPrediction?.categoryConfidence != null && (
+                <div className="text-[10px] text-[var(--text-muted)] pt-1 border-t border-[var(--border-subtle)]">
+                  ML Confidence — Category: {Math.round(submittedGrievance.mlPrediction.categoryConfidence * 100)}% • Priority: {Math.round((submittedGrievance.mlPrediction.priorityConfidence || 0) * 100)}%
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="flex flex-col sm:flex-row gap-3 w-full">
             <button
               onClick={() => navigate(`/track?ticket=${encodeURIComponent(submittedTicket)}`)}
@@ -180,11 +210,12 @@ export function FileComplaintPage() {
             <button
               onClick={() => {
                 setSubmittedTicket(null);
+                setSubmittedGrievance(null);
                 setFormData({
                   citizenName: user?.name || "",
                   citizenPhone: user?.phone || "",
                   citizenEmail: user?.email || "",
-                  category: "pothole",
+                  category: "auto",
                   title: "",
                   description: "",
                   zone: "Zone 1 - Central Ward",

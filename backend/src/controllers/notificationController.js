@@ -1,4 +1,8 @@
-
+/**
+ * @what Controller for fetching and marking staff notifications as read.
+ * @why  Keeps staff informed of conflict warnings and equipment/grievance updates.
+ * @how  Queries Notification documents for req.user.userId and updates isRead flags.
+ */
 const Notification = require("../models/Notification");
 
 // ─── GET MY NOTIFICATIONS ─────────────────────────────────────────────────────

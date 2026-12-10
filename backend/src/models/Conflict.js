@@ -1,3 +1,8 @@
+/**
+ * @what Mongoose schema representing a detected spatial or temporal clash between two projects.
+ * @why  Tracks inter-departmental collisions from detection through administrative resolution.
+ * @how  References projectA, projectB, departmentsInvolved, conflictType, severity, distanceMeters, status, and resolutionNotes.
+ */
 const mongoose = require("mongoose");
 
 const conflictSchema = new mongoose.Schema(

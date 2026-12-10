@@ -1,3 +1,8 @@
+/**
+ * @what Controller for managing the shared heavy-machinery inventory.
+ * @why  Maintains accurate equipment counts and availability across all city departments.
+ * @how  Provides CRUD endpoints for Resource documents with department scoping and audit logging.
+ */
 const mongoose = require("mongoose");
 const Resource = require("../models/Resource");
 const { logAudit, createNotification } = require("../utils/notifyAudit");

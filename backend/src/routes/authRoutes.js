@@ -1,3 +1,8 @@
+/**
+ * @what Express router for /api/auth endpoints.
+ * @why  Exposes public staff registration and login endpoints.
+ * @how  Maps POST /register and POST /login to authController.
+ */
 const express = require("express");
 const router = express.Router();
 

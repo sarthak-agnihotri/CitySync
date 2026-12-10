@@ -1,3 +1,8 @@
+/**
+ * @what Express router for /api/projects endpoints.
+ * @why  Exposes project CRUD along with timeline and calendar scheduling views.
+ * @how  Registers schedule routes before /:id, applies authMiddleware, and enforces staff roles on mutations.
+ */
 const express = require("express");
 const router = express.Router();
 

@@ -1,4 +1,8 @@
-
+/**
+ * @what Express router for /api/resources endpoints.
+ * @why  Exposes shared machinery inventory endpoints to authenticated staff.
+ * @how  Applies authMiddleware and roleMiddleware checks before resourceController handlers.
+ */
 const express = require("express");
 const router = express.Router();
 

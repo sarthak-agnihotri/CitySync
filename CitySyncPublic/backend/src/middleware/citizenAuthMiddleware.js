@@ -1,4 +1,8 @@
-
+/**
+ * @what JWT authentication middleware for citizen accounts (required and optional).
+ * @why  Protects citizen-only actions (filing, rating, profile) while allowing optional identity on public routes.
+ * @how  Verifies Bearer JWT tokens, loads CitizenUser without password, and attaches req.user (or null for optional auth).
+ */
 const jwt = require("jsonwebtoken");
 const CitizenUser = require("../models/CitizenUser");
 

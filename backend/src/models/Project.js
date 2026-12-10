@@ -1,3 +1,8 @@
+/**
+ * @what Mongoose schema for municipal civil works projects.
+ * @why  Serves as the central spatial and temporal record for scheduling, clash detection, and ML delay risk scoring.
+ * @how  Stores department, category, zone, GPS coordinates, start/end dates, budget, status, priority, and optional mlRisk.
+ */
 const mongoose = require("mongoose");
 
 const projectSchema = new mongoose.Schema(
@@ -105,6 +110,14 @@ const projectSchema = new mongoose.Schema(
       type: String,
       enum: ["low", "medium", "high", "critical"],
       default: "medium"
+    },
+
+    mlRisk: {
+      delayed: { type: Boolean, default: null },
+      delayProbability: { type: Number, default: null },
+      delayRiskPercent: { type: Number, default: null },
+      riskLevel: { type: String, enum: ["low", "medium", "high", null], default: null },
+      evaluatedAt: { type: Date, default: null }
     }
   },
   { timestamps: true }

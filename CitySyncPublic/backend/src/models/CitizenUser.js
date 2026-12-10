@@ -1,3 +1,8 @@
+/**
+ * @what Mongoose schema for registered citizen accounts.
+ * @why  Manages citizen profiles, authentication credentials, and 6-digit OTP password recovery.
+ * @how  Stores name, email, phone, address, hashed password, and resetOtp / resetOtpExpires fields.
+ */
 const mongoose = require("mongoose");
 
 const citizenUserSchema = new mongoose.Schema(

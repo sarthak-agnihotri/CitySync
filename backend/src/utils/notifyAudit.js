@@ -1,4 +1,8 @@
-
+/**
+ * @what Provides shared helpers for creating staff notifications and immutable audit logs.
+ * @why  Avoids duplicating notification and audit-trail persistence logic across controllers.
+ * @how  Exports createNotification, createBulkNotifications, and logAudit wrapping the Notification and AuditLog Mongoose models.
+ */
 const Notification = require("../models/Notification");
 const AuditLog = require("../models/AuditLog");
 

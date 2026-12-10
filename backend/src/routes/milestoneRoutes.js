@@ -1,4 +1,8 @@
-
+/**
+ * @what Express router for /api/milestones endpoints.
+ * @why  Organizes HTTP routes for project milestone management.
+ * @how  Applies authMiddleware and maps CRUD routes to milestoneController.
+ */
 const express = require("express");
 const router = express.Router();
 

@@ -1,4 +1,8 @@
-
+/**
+ * @what Controller for managing field officer engineering tasks.
+ * @why  Tracks on-site execution progress under project milestones.
+ * @how  Validates task ownership/project access, updates Task status/checklists, and logs changes.
+ */
 const Task = require("../models/Task");
 const Milestone = require("../models/Milestone");
 const Project = require("../models/Project");

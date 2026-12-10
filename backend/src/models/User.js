@@ -1,4 +1,8 @@
-
+/**
+ * @what Mongoose schema for municipal staff accounts.
+ * @why  Stores staff credentials, RBAC role (city_admin, department_head, officer), and department affiliation.
+ * @how  Defines email, hashed password, role enum, department ObjectId reference, and account metadata.
+ */
 const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema(

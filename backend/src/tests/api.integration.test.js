@@ -1,3 +1,8 @@
+/**
+ * @what Integration test suite for the Municipal Staff Express API.
+ * @why  Verifies health checks, authentication, and core API endpoints automatically without starting a live port.
+ * @how  Uses Node's built-in node:test runner, assert/strict, and Supertest against src/app.js.
+ */
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const request = require("supertest");

@@ -1,7 +1,13 @@
+/**
+ * @what Controller for project CRUD, timeline/calendar schedules, conflict checks, and ML delay prediction.
+ * @why  Powers the core municipal planning workflow from project proposal to execution.
+ * @how  Validates inputs, persists Project records, runs detectAndRecordConflicts and predictProjectDelay, and writes AuditLog entries.
+ */
 const Project = require("../models/Project");
 const Conflict = require("../models/Conflict");
 const { detectAndRecordConflicts } = require("../utils/conflictDetector");
 const { logAudit, createNotification } = require("../utils/notifyAudit");
+const { predictProjectDelay } = require("../utils/mlClient");
 const User = require("../models/User");
 
 // ─── CREATE PROJECT ──────────────────────────────────────────────────────────
@@ -85,6 +91,19 @@ const createProject = async (req, res) => {
     // Detect spatial and temporal conflicts
     const detectedConflicts = await detectAndRecordConflicts(project);
 
+    // Predict project delay risk via Python ML service (non-blocking if offline)
+    const mlRisk = await predictProjectDelay(project, detectedConflicts.length > 0);
+    if (mlRisk) {
+      project.mlRisk = {
+        delayed: mlRisk.delayed,
+        delayProbability: mlRisk.delayProbability,
+        delayRiskPercent: mlRisk.delayRiskPercent,
+        riskLevel: mlRisk.riskLevel,
+        evaluatedAt: new Date()
+      };
+      await project.save();
+    }
+
     await logAudit({
       action: "PROJECT_CREATED",
       performedBy: req.user.userId,
@@ -100,7 +119,8 @@ const createProject = async (req, res) => {
       message: "Project created successfully",
       project,
       conflictsDetected: detectedConflicts.length,
-      conflicts: detectedConflicts
+      conflicts: detectedConflicts,
+      mlRisk
     });
   } catch (error) {
     console.error("createProject error:", error.message);

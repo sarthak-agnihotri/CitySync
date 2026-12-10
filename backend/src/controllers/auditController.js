@@ -1,4 +1,8 @@
-
+/**
+ * @what Controller for querying system audit logs.
+ * @why  Allows City Administrators to inspect who changed what and when across the platform.
+ * @how  Filters AuditLog records by targetType, action, performer, department, or date range and returns populated JSON.
+ */
 const AuditLog = require("../models/AuditLog");
 
 // ─── GET AUDIT LOGS (admin only) ──────────────────────────────────────────────

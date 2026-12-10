@@ -1,3 +1,8 @@
+/**
+ * @what Mongoose schema for citizen-submitted civic grievances.
+ * @why  Tracks the full complaint lifecycle: geo-tagged photos, SLA deadlines, upvotes, ratings, reopens, and ML predictions.
+ * @how  Defines ticketId, category, coordinates, images, resolutionImage, upvotes, satisfactionRating, slaDeadline, and mlPrediction.
+ */
 const mongoose = require("mongoose");
 
 const grievanceSchema = new mongoose.Schema(
@@ -157,6 +162,12 @@ const grievanceSchema = new mongoose.Schema(
     slaDeadline: {
       type: Date,
       default: null
+    },
+    mlPrediction: {
+      predictedCategory: { type: String, default: null },
+      categoryConfidence: { type: Number, default: null },
+      predictedPriority: { type: String, default: null },
+      priorityConfidence: { type: Number, default: null }
     }
   },
   {

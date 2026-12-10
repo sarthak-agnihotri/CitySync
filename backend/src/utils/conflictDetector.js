@@ -1,3 +1,8 @@
+/**
+ * @what Detects spatial and temporal overlaps between civil works projects.
+ * @why  Prevents the 'dig-repair-dig' cycle by alerting officials before or when two departments excavate near each other.
+ * @how  Checks date intersection, computes Haversine distance (<=500m) or matching zone, scores severity, upserts Conflict records, and notifies admins/heads.
+ */
 const Project = require("../models/Project");
 const Conflict = require("../models/Conflict");
 const { createNotification } = require("./notifyAudit");

@@ -1,4 +1,8 @@
-
+/**
+ * @what Controller for inter-agency equipment borrowing requests.
+ * @why  Automates machinery inventory updates and approval notifications across departments.
+ * @how  Handles submit, approve, reject, return, and cancel transitions while adjusting Resource available quantities.
+ */
 const ResourceRequest = require("../models/ResourceRequest");
 const Resource = require("../models/Resource");
 const User = require("../models/User");
