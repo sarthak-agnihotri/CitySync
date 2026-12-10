@@ -9,6 +9,8 @@ const { logAudit, createNotification } = require("../utils/notifyAudit");
 const User = require("../models/User");
 
 // ─── CREATE RESOURCE ─────────────────────────────────────────────────────────
+// Registers a new resource in the inventory and sets initial availableQuantity
+// equal to total quantity, with an audit log entry.
 const createResource = async (req, res) => {
   try {
     let {
@@ -24,6 +26,7 @@ const createResource = async (req, res) => {
       longitude,
     } = req.body;
 
+    // RBAC: Assigned department heads default to and are restricted to their own department
     if (req.user.role === "department_head" && req.user.department) {
       if (!ownerDepartment) {
         ownerDepartment = req.user.department;
@@ -42,6 +45,7 @@ const createResource = async (req, res) => {
       });
     }
 
+    // Initialize availableQuantity to full quantity on creation
     const resource = await Resource.create({
       name,
       category,
@@ -78,12 +82,15 @@ const createResource = async (req, res) => {
 };
 
 // ─── GET ALL RESOURCES ────────────────────────────────────────────────────────
+// Lists active resources with optional category, status, and text search filters,
+// scoped by the caller's role and department.
 const getAllResources = async (req, res) => {
   try {
     const { department, category, status, search } = req.query;
+    // Exclude soft-deleted (deactivated) resources
     const filter = { isActive: true };
 
-    // Officers can only view their own department's resources
+    // RBAC: Officers can only view their own department's resources
     if (req.user.role === "officer") {
       if (!req.user.department) {
         return res.status(403).json({
@@ -94,7 +101,7 @@ const getAllResources = async (req, res) => {
       filter.ownerDepartment = req.user.department;
     }
 
-    // Assigned Department Heads can only view their own department's resources
+    // RBAC: Assigned Department Heads can only view their own department's resources
     else if (
       req.user.role === "department_head" &&
       req.user.department
@@ -102,12 +109,13 @@ const getAllResources = async (req, res) => {
       filter.ownerDepartment = req.user.department;
     }
 
-    // City Admin and Central Department Head can view all departments
+    // City Admin and Central Department Head can view/filter across all departments
     else if (department) {
       filter.ownerDepartment = department;
     }
     if (category) filter.category = category;
     if (status) filter.status = status;
+    // Case-insensitive partial match against resource name or description
     if (search) {
       filter.$or = [
         { name: { $regex: search, $options: "i" } },
@@ -127,6 +135,7 @@ const getAllResources = async (req, res) => {
 };
 
 // ─── GET SINGLE RESOURCE ──────────────────────────────────────────────────────
+// Fetches a single active resource by ID after validating ObjectId and department access.
 const getResourceById = async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
     return res.status(404).json({ message: "Resource not found" });
@@ -141,7 +150,7 @@ const getResourceById = async (req, res) => {
     if (!resource || !resource.isActive) {
       return res.status(404).json({ message: "Resource not found" });
     }
-    // Officers and assigned Department Heads can only access
+    // RBAC: Officers and assigned Department Heads can only access
     // resources belonging to their own department.
     const resourceDepartmentId =
       resource.ownerDepartment?._id?.toString() ||
@@ -170,6 +179,8 @@ const getResourceById = async (req, res) => {
 };
 
 // ─── UPDATE RESOURCE ──────────────────────────────────────────────────────────
+// Updates whitelisted resource fields, triggers low-inventory notifications when
+// availability drops below 20%, and logs before/after state to the audit trail.
 const updateResource = async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
     return res.status(404).json({ message: "Resource not found" });
@@ -181,6 +192,7 @@ const updateResource = async (req, res) => {
       return res.status(404).json({ message: "Resource not found" });
     }
 
+    // RBAC: Assigned department heads can only modify their own department's resources
     if (
       req.user.role === "department_head" &&
       req.user.department &&
@@ -191,6 +203,7 @@ const updateResource = async (req, res) => {
       });
     }
 
+    // Whitelist updatable fields to prevent mass-assignment of ownership or flags
     const allowedFields = [
       "name",
       "description",
@@ -214,7 +227,7 @@ const updateResource = async (req, res) => {
 
     await resource.save();
 
-    // Notify if inventory is running low (< 20% available)
+    // Alert city admins, the owning department head, and central head if stock < 20%
     if (resource.availableQuantity / resource.quantity < 0.2) {
       const adminUsers = await User.find({
         role: "city_admin"
@@ -228,6 +241,7 @@ const updateResource = async (req, res) => {
         ]
       }).select("_id");
 
+      // Deduplicate recipient IDs before dispatching notifications
       const recipients = new Set([
         ...adminUsers.map((u) => u._id.toString()),
         ...departmentHeads.map((u) => u._id.toString())
@@ -265,6 +279,7 @@ const updateResource = async (req, res) => {
 };
 
 // ─── DEACTIVATE RESOURCE ──────────────────────────────────────────────────────
+// Soft-deletes a resource (`isActive = false`) and records an audit event.
 const deactivateResource = async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
     return res.status(404).json({ message: "Resource not found" });
@@ -275,7 +290,7 @@ const deactivateResource = async (req, res) => {
     if (!resource || !resource.isActive) {
       return res.status(404).json({ message: "Resource not found" });
     }
-    // Department Heads can deactivate only their own department's resources
+    // RBAC: Department Heads can deactivate only their own department's resources
     if (
       req.user.role === "department_head" &&
       req.user.department &&
@@ -286,12 +301,13 @@ const deactivateResource = async (req, res) => {
       });
     }
 
-    // Officers cannot deactivate resources
+    // RBAC: Officers are never permitted to deactivate resources
     if (req.user.role === "officer") {
       return res.status(403).json({
         message: "Officers cannot deactivate resources"
       });
     }
+    // Soft delete preserves historical request/audit references
     resource.isActive = false;
     await resource.save();
 

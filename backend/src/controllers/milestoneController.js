@@ -7,7 +7,10 @@ const Milestone = require("../models/Milestone");
 const Project = require("../models/Project");
 const { logAudit } = require("../utils/notifyAudit");
 
-// Check whether user can access a project's department
+/**
+ * RBAC helper: checks if the user can view a project's milestones.
+ * Grants access to city_admin, central department_head (no department), or matching department members.
+ */
 const canAccessProject = (user, project) => {
   if (user.role === "city_admin") return true;
 
@@ -25,6 +28,10 @@ const canAccessProject = (user, project) => {
   );
 };
 
+/**
+ * RBAC helper: checks if the user can create, update, or delete milestones for a project.
+ * Grants write access to city_admin, central department_head, or the project's own department head.
+ */
 const canManageProject = (user, project) => {
   if (user.role === "city_admin") return true;
 
@@ -42,7 +49,11 @@ const canManageProject = (user, project) => {
   );
 };
 
-// CREATE MILESTONE
+/**
+ * Create a new milestone under a project.
+ * Enforces RBAC, blocks completed/cancelled projects, validates date bounds within the project window,
+ * and logs a MILESTONE_CREATED audit entry.
+ */
 const createMilestone = async (req, res) => {
   try {
     const { title, description, startDate, dueDate, priority } =
@@ -64,12 +75,14 @@ const createMilestone = async (req, res) => {
       });
     }
 
+    // RBAC: Ensure user is authorized to manage this project's milestones
     if (!canManageProject(req.user, project)) {
       return res.status(403).json({
         message: "You cannot manage milestones for this department's project"
       });
     }
 
+    // Prevent adding milestones to closed projects
     if (
       project.status === "cancelled" ||
       project.status === "completed"
@@ -79,6 +92,7 @@ const createMilestone = async (req, res) => {
       });
     }
 
+    // Validate milestone start/due dates and ensure they fall within the parent project's timeline
     const milestoneStart = new Date(startDate);
     const milestoneDue = new Date(dueDate);
 
@@ -143,7 +157,10 @@ const createMilestone = async (req, res) => {
 };
 
 
-// UPDATE MILESTONE
+/**
+ * Update an existing milestone's allowed fields.
+ * Re-validates title and date boundaries against the parent project and logs MILESTONE_UPDATED.
+ */
 const updateMilestone = async (req, res) => {
   try {
     const milestone = await Milestone.findById(req.params.id);
@@ -162,6 +179,7 @@ const updateMilestone = async (req, res) => {
       });
     }
 
+    // RBAC: Ensure user can manage the parent project
     if (!canManageProject(req.user, project)) {
       return res.status(403).json({
         message: "You cannot update milestones for this department's project"
@@ -177,8 +195,10 @@ const updateMilestone = async (req, res) => {
       });
     }
 
+    // Snapshot current state before applying updates for audit trail diffing
     const previousState = milestone.toObject();
 
+    // Apply only explicitly permitted fields from the request body
     const allowedFields = [
       "title",
       "description",
@@ -203,6 +223,7 @@ const updateMilestone = async (req, res) => {
       });
     }
 
+    // Re-validate updated date range against the parent project's start/end dates
     const start = new Date(milestone.startDate);
     const due = new Date(milestone.dueDate);
 
@@ -270,7 +291,10 @@ const updateMilestone = async (req, res) => {
 };
 
 
-// GET MILESTONES FOR A PROJECT
+/**
+ * List all milestones for a given project, sorted chronologically by startDate.
+ * RBAC: Restricted to users who can access the project's department.
+ */
 const getProjectMilestones = async (req, res) => {
   try {
     const project = await Project.findById(req.params.projectId);
@@ -281,6 +305,7 @@ const getProjectMilestones = async (req, res) => {
       });
     }
 
+    // RBAC: Verify user has read access to this project's department
     if (!canAccessProject(req.user, project)) {
       return res.status(403).json({
         message: "You cannot view milestones for this department's project"
@@ -313,7 +338,10 @@ const getProjectMilestones = async (req, res) => {
   }
 };
 
-// DELETE MILESTONE
+/**
+ * Delete a milestone from an active project.
+ * Enforces RBAC, prevents deletion on completed/cancelled projects, and logs MILESTONE_DELETED.
+ */
 const deleteMilestone = async (req, res) => {
   try {
     const milestone = await Milestone.findById(req.params.id);
@@ -332,6 +360,7 @@ const deleteMilestone = async (req, res) => {
       });
     }
 
+    // RBAC: Ensure user can manage the parent project
     if (!canManageProject(req.user, project)) {
       return res.status(403).json({
         message: "You cannot delete milestones for this department's project"
@@ -347,6 +376,7 @@ const deleteMilestone = async (req, res) => {
       });
     }
 
+    // Capture state before deletion for the audit log
     const previousState = milestone.toObject();
 
     await Milestone.findByIdAndDelete(milestone._id);

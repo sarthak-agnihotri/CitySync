@@ -238,21 +238,23 @@ html, body {
 }
 
 /* ── FORM ELEMENTS ── */
-.form-input, .form-select, .form-textarea {
-  width: 100%;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-strong);
-  color: var(--text-primary);
-  font-family: inherit;
-  font-size: 13px;
-  border-radius: 6px;
-  padding: 8px 12px;
-  outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.form-input:focus, .form-select:focus, .form-textarea:focus {
-  border-color: var(--gov-green);
-  box-shadow: 0 0 0 2px var(--gov-green-border);
+@layer components {
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 13px;
+    border-radius: 6px;
+    padding: 8px 12px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--gov-green);
+    box-shadow: 0 0 0 2px var(--gov-green-border);
+  }
 }
 
 /* ── STATUS PILLS & BADGES ── */
@@ -1239,3 +1241,141 @@ html, body {
   }
 }
 
+
+/* =========================================
+   CITYSYNC RESPONSIVE LAYOUT IMPROVEMENTS
+========================================= */
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .page {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .page-header-row {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .page-actions {
+    flex-wrap: wrap;
+  }
+
+  .departments-grid,
+  .detail-grid,
+  .inspect-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .table-card {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+  .page,
+  .page-header,
+  .page-content {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .page-header-row,
+  .req-header-row,
+  .notif-title-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .page-actions,
+  .req-action-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .page-actions > *,
+  .req-action-buttons > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .search-input,
+  .select-input {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .form-row,
+  .state-diff-container,
+  .detail-grid,
+  .inspect-grid,
+  .departments-grid,
+  .filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .table-card {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .data-table {
+    min-width: 650px;
+  }
+
+  .modal-overlay {
+    padding: 12px;
+    overflow-y: auto;
+  }
+
+  .modal-dialog {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+
+  .modal-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .modal-footer .btn {
+    flex: 1 1 120px;
+  }
+
+  .toast-container {
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+
+  .toast {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+/* Very small phones */
+@media (max-width: 380px) {
+  .page-actions,
+  .req-action-buttons {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .page-actions .btn,
+  .req-action-buttons .btn {
+    width: 100%;
+  }
+}

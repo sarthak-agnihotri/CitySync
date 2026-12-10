@@ -7,7 +7,7 @@ const Notification = require("../models/Notification");
 const AuditLog = require("../models/AuditLog");
 
 /**
- * Create a notification for a single user.
+ * Create a notification for a single user, optionally linked to a related entity.
  */
 const createNotification = async ({
   recipient,
@@ -35,13 +35,15 @@ const createNotification = async ({
       relatedGrievance
     });
   } catch (err) {
+    // Non-fatal: log failure without interrupting the caller's main operation
     console.error("Failed to create notification:", err.message);
   }
 };
 
 /**
- * Create notifications for multiple users at once.
- * recipients: array of user IDs
+ * Create notifications for multiple users in a single batch insert.
+ * @param {string[]} recipients - Array of recipient User IDs
+ * @param {Object} notificationData - Shared notification payload (type, title, message, etc.)
  */
 const createBulkNotifications = async (recipients, notificationData) => {
   try {
@@ -56,7 +58,7 @@ const createBulkNotifications = async (recipients, notificationData) => {
 };
 
 /**
- * Write an audit log entry.
+ * Write an audit log entry capturing who did what, on which entity, and state changes.
  */
 const logAudit = async ({
   action,

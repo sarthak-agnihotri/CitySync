@@ -44,8 +44,7 @@ export function Sidebar({ unreadCount = 0, isOpen, onClose }) {
         />
       )}
       <aside
-        className={`fixed md:sticky top-0 bottom-0 left-0 w-64 bg-[var(--bg-surface)] border-r border-[var(--border-subtle)] flex flex-col z-50 transition-transform duration-200 ease-in-out ${isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
-          }`}
+        className={`fixed md:sticky top-0 left-0 h-dvh md:h-screen w-[min(16rem,85vw)] md:w-64 shrink-0 bg-[var(--bg-surface)] border-r border-[var(--border-subtle)] flex flex-col z-50 overflow-hidden transition-transform duration-200 ease-in-out ${isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}
       >
         {/* Brand Header */}
         <div className="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between">

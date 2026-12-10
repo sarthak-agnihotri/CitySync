@@ -20,26 +20,26 @@ const {
 // All task routes require authentication
 router.use(authMiddleware);
 
-// Get current user's assigned tasks
+// GET /api/tasks/my — fetch tasks assigned to the logged-in user (registered before /:id)
 router.get("/my", getMyTasks);
 
-// Get tasks belonging to a milestone
+// GET /api/tasks/milestone/:milestoneId — list all tasks under a specific milestone
 router.get(
   "/milestone/:milestoneId",
   getMilestoneTasks
 );
 
-// Only City Admin and Department Heads can assign tasks
+// POST /api/tasks/milestone/:milestoneId — assign a new task (City Admin & Dept Heads only)
 router.post(
   "/milestone/:milestoneId",
   roleMiddleware("city_admin", "department_head"),
   createTask
 );
 
-// Managers and assigned officers can update tasks
+// PUT /api/tasks/:id — managers and assigned officers can update task status/details
 router.put("/:id", updateTask);
 
-// Only City Admin and Department Heads can delete tasks
+// DELETE /api/tasks/:id — remove a task (City Admin & Dept Heads only)
 router.delete(
   "/:id",
   roleMiddleware("city_admin", "department_head"),

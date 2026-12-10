@@ -309,11 +309,14 @@ export function ResourcesPage() {
       {/* Filter Toolbar */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[240px]">
-          <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-2.5" />
+          <Search
+            className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
 
           <input
             type="text"
-            className="form-input pl-9 text-xs"
+            className="form-input pl-10 text-xs"
             placeholder="Search by machinery name, department, or depot location..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}

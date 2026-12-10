@@ -7,18 +7,21 @@ const mongoose = require("mongoose");
 
 const notificationSchema = new mongoose.Schema(
   {
+    // Target user who receives this notification
     recipient: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true
     },
 
+    // Optional department context for the recipient
     recipientDepartment: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Department",
       default: null
     },
 
+    // Event category used by the frontend to render icons/badges
     type: {
       type: String,
       enum: [
@@ -44,18 +47,21 @@ const notificationSchema = new mongoose.Schema(
       required: true
     },
 
+    // Short notification headline
     title: {
       type: String,
       required: true,
       trim: true
     },
 
+    // Detailed notification body text
     message: {
       type: String,
       required: true,
       trim: true
     },
 
+    // Optional deep-link references to the triggering domain entity
     relatedRequest: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "ResourceRequest",
@@ -86,16 +92,19 @@ const notificationSchema = new mongoose.Schema(
       default: null
     },
 
+    // Read/unread tracking for notification bell badge counts
     isRead: {
       type: Boolean,
       default: false
     },
 
+    // Timestamp when the user marked the notification as read
     readAt: {
       type: Date,
       default: null
     }
   },
+  // Automatically manage createdAt and updatedAt timestamps
   { timestamps: true }
 );
 
@@ -103,4 +112,3 @@ const notificationSchema = new mongoose.Schema(
 notificationSchema.index({ recipient: 1, isRead: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Notification", notificationSchema);
-

@@ -7,12 +7,15 @@ const fs = require("fs");
 const path = require("path");
 const multer = require("multer");
 
+// Target directory for storing uploaded grievance photos
 const uploadDir = path.join(__dirname, "../../uploads");
 
+// Ensure the uploads directory exists before Multer writes files to it
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
 
+// Disk storage configuration with unique collision-free filenames
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     cb(null, uploadDir);
@@ -27,6 +30,7 @@ const storage = multer.diskStorage({
   }
 });
 
+// Whitelist mapping file extensions to their expected MIME types
 const allowedTypes = {
   ".jpg": ["image/jpeg"],
   ".jpeg": ["image/jpeg"],
@@ -34,6 +38,9 @@ const allowedTypes = {
   ".webp": ["image/webp"]
 };
 
+/**
+ * Validates both the file extension and MIME type to block non-image uploads.
+ */
 const fileFilter = (req, file, cb) => {
   const ext = path.extname(file.originalname).toLowerCase();
   const allowedMimes = allowedTypes[ext];
@@ -44,11 +51,12 @@ const fileFilter = (req, file, cb) => {
     const error = new Error(
       "Only image files (JPG, PNG, WebP) are allowed!"
     );
-    error.statusCode = 400;
+    error.statusCode = 400; // Handled as a 400 Bad Request in app.js error middleware
     cb(error);
   }
 };
 
+// Export configured Multer instance (5 MB max per file)
 const upload = multer({
   storage,
   limits: {

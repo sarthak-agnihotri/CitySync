@@ -12,6 +12,7 @@ const citizenUserSchema = new mongoose.Schema(
       required: true,
       trim: true
     },
+    // Unique login identifier, normalized to lowercase
     email: {
       type: String,
       required: true,
@@ -19,6 +20,7 @@ const citizenUserSchema = new mongoose.Schema(
       lowercase: true,
       trim: true
     },
+    // Bcrypt-hashed password (never returned to clients in auth middleware)
     password: {
       type: String,
       required: true
@@ -33,11 +35,13 @@ const citizenUserSchema = new mongoose.Schema(
       trim: true,
       default: ""
     },
+    // Role is fixed to "citizen" for public portal accounts
     role: {
       type: String,
       default: "citizen",
       enum: ["citizen"]
     },
+    // Temporary 6-digit OTP and expiration timestamp for password recovery
     resetToken: {
       type: String,
       default: null
@@ -48,7 +52,7 @@ const citizenUserSchema = new mongoose.Schema(
     }
   },
   {
-    timestamps: true
+    timestamps: true // Automatically adds createdAt and updatedAt fields
   }
 );
 

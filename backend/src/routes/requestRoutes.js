@@ -22,37 +22,37 @@ const {
 // All request routes require authentication
 router.use(authMiddleware);
 
-// POST /api/requests — any authenticated user can submit a request
+// POST /api/requests — any authenticated user can submit a resource request
 router.post("/", submitRequest);
 
-// GET /api/requests — list requests (filtered by role inside controller)
+// GET /api/requests — list requests (scoped by user role inside controller)
 router.get("/", getAllRequests);
 
-// GET /api/requests/:id — view a single request
+// GET /api/requests/:id — view details of a single request
 router.get("/:id", getRequestById);
 
 // PATCH /api/requests/:id/approve — admins and department heads can approve
 router.patch(
   "/:id/approve",
-  roleMiddleware("city_admin", "department_head"),
+  roleMiddleware("city_admin"),
   approveRequest
 );
 
 // PATCH /api/requests/:id/reject — admins and department heads can reject
 router.patch(
   "/:id/reject",
-  roleMiddleware("city_admin", "department_head"),
+  roleMiddleware("city_admin"),
   rejectRequest
 );
 
-// PATCH /api/requests/:id/return — mark resource as returned
+// PATCH /api/requests/:id/return — mark borrowed resource as returned
 router.patch(
   "/:id/return",
-  roleMiddleware("city_admin", "department_head"),
+  roleMiddleware("city_admin"),
   returnResource
 );
 
-// PATCH /api/requests/:id/cancel — requester or admin can cancel pending request
+// PATCH /api/requests/:id/cancel — requester or admin can cancel a pending request
 router.patch("/:id/cancel", cancelRequest);
 
 module.exports = router;

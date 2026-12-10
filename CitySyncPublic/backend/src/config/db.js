@@ -5,8 +5,13 @@
  */
 const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, "../../.env") });
+
 const mongoose = require("mongoose");
 
+/**
+ * Establishes a connection to MongoDB using MONGO_URI or a local fallback.
+ * Exits the process with a failure code if the database cannot be reached.
+ */
 const connectDB = async () => {
   try {
     const mongoUri = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/Citysync";
@@ -19,4 +24,3 @@ const connectDB = async () => {
 };
 
 module.exports = connectDB;
-

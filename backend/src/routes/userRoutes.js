@@ -11,7 +11,8 @@ const {
   getUsers,
   getDepartmentOfficers,
   createOfficer,
-  createDepartmentHead
+  createDepartmentHead,
+  updateUser
 } = require("../controllers/userController");
 
 const authMiddleware = require("../middleware/authMiddleware");
@@ -20,36 +21,41 @@ const roleMiddleware = require("../middleware/roleMiddleware");
 // Every user route requires login
 router.use(authMiddleware);
 
-// Only City Admin can view all users
+// GET /api/users — only City Admin can view all users
 router.get("/", roleMiddleware("city_admin"), getUsers);
 
-// Get officers belonging to a department
-// City Admin and Department Heads can access this route
+// GET /api/users/department/:departmentId/officers — City Admin and Department Heads can list department officers
 router.get(
   "/department/:departmentId/officers",
   roleMiddleware("city_admin", "department_head"),
   getDepartmentOfficers
 );
 
-// Only City Admin can create officer accounts
+// POST /api/users/officers — only City Admin can create officer accounts
 router.post(
   "/officers",
   roleMiddleware("city_admin"),
   createOfficer
 );
 
-// Only City Admin can create the central department head
+// POST /api/users/department-head — only City Admin can create the central department head
 router.post(
   "/department-head",
   roleMiddleware("city_admin"),
   createDepartmentHead
 );
 
-// Only City Admin can assign departments
+// PATCH /api/users/:userId/department — only City Admin can assign/reassign user departments
 router.patch(
   "/:userId/department",
   roleMiddleware("city_admin"),
   assignDepartment
 );
 
+// PATCH /api/users/:userId — City Admin can update user details
+router.patch(
+  "/:userId",
+  roleMiddleware("city_admin"),
+  updateUser
+);
 module.exports = router;

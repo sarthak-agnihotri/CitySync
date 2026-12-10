@@ -7,23 +7,39 @@ const User = require("../models/User");
 const Department = require("../models/Department");
 const bcrypt = require("bcryptjs");
 
-// Assign a department to a user
+// Assigns an active department to an existing user account.
 const assignDepartment = async (req, res) => {
   try {
     const { departmentId } = req.body;
     const { userId } = req.params;
-
-    if (!departmentId) {
-      return res.status(400).json({
-        message: "Department ID is required"
-      });
-    }
 
     const user = await User.findById(userId);
 
     if (!user) {
       return res.status(404).json({
         message: "User not found"
+      });
+    }
+
+    // Allow City Admin to remove a user's department assignment.
+    if (departmentId === null || departmentId === "") {
+      user.department = null;
+      await user.save();
+
+      return res.status(200).json({
+        message: "Department assignment removed successfully",
+        user: {
+          id: user._id,
+          name: user.name,
+          email: user.email,
+          department: null
+        }
+      });
+    }
+
+    if (!departmentId) {
+      return res.status(400).json({
+        message: "Department ID is required"
       });
     }
 
@@ -68,6 +84,7 @@ const assignDepartment = async (req, res) => {
   }
 };
 
+// Lists all users (excluding sensitive fields like password) sorted newest first.
 const getUsers = async (req, res) => {
   try {
     const users = await User.find()
@@ -88,11 +105,13 @@ const getUsers = async (req, res) => {
 };
 
 
+// Returns all officers assigned to a specific department, enforcing department-head RBAC.
 const getDepartmentOfficers = async (req, res) => {
   try {
     const { departmentId } = req.params;
 
-    // Assigned Department Heads can access only their own department.
+    // RBAC: Assigned Department Heads can access only their own department.
+    // Central Department Heads (department === null) and City Admins can view any department.
     if (
       req.user.role === "department_head" &&
       req.user.department &&
@@ -129,7 +148,7 @@ const getDepartmentOfficers = async (req, res) => {
 };
 
 
-// Create a new department officer
+// Creates a new officer account bound to an active department.
 const createOfficer = async (req, res) => {
   try {
     const { name, email, password, departmentId } = req.body;
@@ -200,6 +219,7 @@ const createOfficer = async (req, res) => {
     });
 
   } catch (error) {
+    // Handle race-condition duplicate key error on unique email index
     if (error.code === 11000) {
       return res.status(409).json({
         message: "Email already registered"
@@ -220,7 +240,7 @@ const createOfficer = async (req, res) => {
   }
 };
 
-// Create the central department head
+// Creates either a department-specific head or the single central department head (department: null).
 const createDepartmentHead = async (req, res) => {
   try {
     const { name, email, password, department } = req.body;
@@ -249,7 +269,7 @@ const createDepartmentHead = async (req, res) => {
       });
     }
 
-    // Validate department if provided
+    // Validate department if provided; otherwise enforce singleton central head rule
     if (department) {
       const departmentExists = await Department.findById(department);
 
@@ -259,7 +279,7 @@ const createDepartmentHead = async (req, res) => {
         });
       }
     } else {
-      // Only one central department head is allowed
+      // Only one central department head (department === null) is allowed city-wide
       const existingHead = await User.findOne({
         role: "department_head",
         department: null
@@ -310,10 +330,81 @@ const createDepartmentHead = async (req, res) => {
   }
 };
 
+
+// Updates an existing user's name and email.
+const updateUser = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { name, email } = req.body;
+
+    if (!name || !name.trim() || !email || !email.trim()) {
+      return res.status(400).json({
+        message: "Name and email are required"
+      });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+
+    const user = await User.findById(userId);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found"
+      });
+    }
+
+    // Check whether another account already uses this email.
+    const existingUser = await User.findOne({
+      email: normalizedEmail,
+      _id: { $ne: userId }
+    });
+
+    if (existingUser) {
+      return res.status(409).json({
+        message: "Email already registered to another user"
+      });
+    }
+
+    user.name = name.trim();
+    user.email = normalizedEmail;
+
+    await user.save();
+
+    return res.status(200).json({
+      message: "User updated successfully",
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        department: user.department
+      }
+    });
+
+  } catch (error) {
+    if (error.name === "CastError") {
+      return res.status(400).json({
+        message: "Invalid user ID"
+      });
+    }
+
+    if (error.code === 11000) {
+      return res.status(409).json({
+        message: "Email already registered"
+      });
+    }
+
+    return res.status(500).json({
+      message: "Failed to update user"
+    });
+  }
+};
+
 module.exports = {
   assignDepartment,
   getUsers,
   getDepartmentOfficers,
   createOfficer,
-  createDepartmentHead
+  createDepartmentHead,
+  updateUser
 };

@@ -21,7 +21,7 @@ router.use(authMiddleware);
 // GET /api/notifications — get current user's notifications (?unreadOnly=true)
 router.get("/", getMyNotifications);
 
-// PATCH /api/notifications/read-all — mark all as read
+// PATCH /api/notifications/read-all — mark all notifications as read (registered before /:id)
 router.patch("/read-all", markAllAsRead);
 
 // PATCH /api/notifications/:id/read — mark single notification as read

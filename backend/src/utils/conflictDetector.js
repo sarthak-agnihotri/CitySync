@@ -9,7 +9,8 @@ const { createNotification } = require("./notifyAudit");
 const User = require("../models/User");
 
 /**
- * Check if two date ranges overlap
+ * Check if two date ranges overlap.
+ * Two intervals [StartA, EndA] and [StartB, EndB] overlap iff:
  * (StartA <= EndB) and (EndA >= StartB)
  */
 function hasDateOverlap(projectA, projectB) {
@@ -22,7 +23,8 @@ function hasDateOverlap(projectA, projectB) {
 }
 
 /**
- * Calculate distance between two coordinates in meters using Haversine formula
+ * Calculate great-circle distance between two GPS coordinates in meters
+ * using the Haversine formula (accounts for Earth's spherical curvature).
  */
 function calculateDistanceMeters(lat1, lon1, lat2, lon2) {
   if (
@@ -34,12 +36,14 @@ function calculateDistanceMeters(lat1, lon1, lat2, lon2) {
     return null;
   }
 
-  const R = 6371000; // Earth's radius in meters
-  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6371000; // Earth's mean radius in meters
+  const toRad = (deg) => (deg * Math.PI) / 180; // Convert degrees to radians
 
+  // Coordinate deltas in radians
   const dLat = toRad(lat2 - lat1);
   const dLon = toRad(lon2 - lon1);
 
+  // Haversine intermediate value 'a': square of half the chord length between points
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos(toRad(lat1)) *
@@ -47,12 +51,17 @@ function calculateDistanceMeters(lat1, lon1, lat2, lon2) {
     Math.sin(dLon / 2) *
     Math.sin(dLon / 2);
 
+  // Central angle 'c' in radians, then arc length R * c rounded to nearest meter
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return Math.round(R * c);
 }
 
 /**
- * Determine severity of a conflict
+ * Determine conflict severity based on priority, proximity, and zone match:
+ * - "critical": either project is critical priority, OR sites are within 150m
+ * - "high":     sites are within 500m (but > 150m and neither is critical)
+ * - "medium":   no <=500m GPS overlap, but both projects share the same zone
+ * - "low":      fallback for date-only or minor overlaps
  */
 function evaluateSeverity(distance, projectA, projectB) {
   if (
@@ -75,10 +84,12 @@ function evaluateSeverity(distance, projectA, projectB) {
 }
 
 /**
- * Detect conflicts for a project (during create or update)
+ * Detect and persist conflicts for a newly created or updated project.
+ * Scans all other active projects, computes date + spatial/zone overlap,
+ * upserts Conflict documents, and alerts city admins & department heads.
  */
 async function detectAndRecordConflicts(targetProject) {
-  // We only check against non-completed, non-cancelled projects
+  // Only check against active projects (exclude completed or cancelled work)
   const activeStatuses = ["proposed", "approved", "in_progress", "delayed"];
 
   const candidateProjects = await Project.find({
@@ -89,9 +100,11 @@ async function detectAndRecordConflicts(targetProject) {
   const detectedConflicts = [];
 
   for (const other of candidateProjects) {
+    // Step 1: Temporal check — skip if schedules do not overlap
     const datesOverlap = hasDateOverlap(targetProject, other);
     if (!datesOverlap) continue; // If dates do not overlap, no direct conflict
 
+    // Step 2: Spatial check — compute Haversine distance if both have GPS coordinates
     let distance = null;
     let hasSpatialOverlap = false;
 
@@ -107,20 +120,24 @@ async function detectAndRecordConflicts(targetProject) {
         other.coordinates.latitude,
         other.coordinates.longitude
       );
+      // Projects within 500 meters are flagged as spatially overlapping
       if (distance !== null && distance <= 500) {
         hasSpatialOverlap = true;
       }
     }
 
+    // Step 3: Zone check — fallback geographic match by municipal zone name
     const hasZoneOverlap =
       targetProject.zone &&
       other.zone &&
       targetProject.zone.trim().toLowerCase() === other.zone.trim().toLowerCase();
 
+    // Require both a date overlap AND either a spatial (<=500m) or zone overlap
     if (!hasSpatialOverlap && !hasZoneOverlap) {
       continue;
     }
 
+    // Classify conflict type based on whether GPS proximity or zone triggered it
     let conflictType = "date_overlap";
     if (hasSpatialOverlap) {
       conflictType = "location_and_date_overlap";
@@ -130,12 +147,13 @@ async function detectAndRecordConflicts(targetProject) {
 
     const severity = evaluateSeverity(distance, targetProject, other);
 
-    // Standardize order of projectA and projectB to avoid duplicates
+    // Standardize order of projectA and projectB (by ID) to prevent duplicate mirror records
     const [pA, pB] =
       targetProject._id.toString() < other._id.toString()
         ? [targetProject, other]
         : [other, targetProject];
 
+    // Collect unique department IDs involved in the conflict
     const departmentsInvolved = [];
     if (pA.department) departmentsInvolved.push(pA.department._id || pA.department);
     if (
@@ -146,7 +164,7 @@ async function detectAndRecordConflicts(targetProject) {
       departmentsInvolved.push(pB.department._id || pB.department);
     }
 
-    // Upsert conflict record
+    // Upsert active conflict record (reuse if already "detected" or "under_review")
     let conflict = await Conflict.findOne({
       projectA: pA._id,
       projectB: pB._id,
@@ -164,13 +182,14 @@ async function detectAndRecordConflicts(targetProject) {
         status: "detected"
       });
 
-      // Notify department heads and admins
+      // Notify all city admins and department heads about newly detected conflicts
       try {
         const admins = await User.find({ role: "city_admin" }).select("_id");
         const deptHeads = await User.find({
           role: "department_head"
         }).select("_id");
 
+        // Deduplicate recipient IDs using a Set
         const notifyUserIds = new Set();
         admins.forEach((u) => notifyUserIds.add(u._id.toString()));
         deptHeads.forEach((u) => notifyUserIds.add(u._id.toString()));
@@ -189,7 +208,7 @@ async function detectAndRecordConflicts(targetProject) {
         console.error("Conflict notification error:", notifErr.message);
       }
     } else {
-      // Update severity & distance if re-evaluated
+      // Update severity & distance if an existing open conflict was re-evaluated
       conflict.severity = severity;
       conflict.distanceMeters = distance;
       conflict.conflictType = conflictType;
@@ -203,12 +222,14 @@ async function detectAndRecordConflicts(targetProject) {
 }
 
 /**
- * Dry-run simulation for checking conflicts before creating/updating a project
+ * Dry-run simulation for checking conflicts before creating/updating a project.
+ * Returns potential conflicts without writing to the database or sending alerts.
  */
 async function checkConflictsDraft(draftData, excludeProjectId = null, departmentId = null) {
   const activeStatuses = ["proposed", "approved", "in_progress", "delayed"];
   const query = { status: { $in: activeStatuses } };
 
+  // Optionally exclude the draft's own department or project ID (during edits)
   if (departmentId) {
     query.department = { $ne: departmentId };
   }

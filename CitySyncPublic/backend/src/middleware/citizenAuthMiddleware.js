@@ -6,9 +6,14 @@
 const jwt = require("jsonwebtoken");
 const CitizenUser = require("../models/CitizenUser");
 
+/**
+ * Strict authentication middleware: verifies the Bearer JWT in Authorization header,
+ * loads the citizen account (excluding password), and attaches it to req.user.
+ */
 const citizenAuthMiddleware = async (req, res, next) => {
   const authHeader = req.headers.authorization;
 
+  // Reject requests without a properly formatted Bearer token
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
     return res.status(401).json({ message: "Authorization token missing or invalid" });
   }
@@ -30,6 +35,10 @@ const citizenAuthMiddleware = async (req, res, next) => {
   }
 };
 
+/**
+ * Optional authentication middleware: attaches req.user if a valid Bearer token is present,
+ * otherwise sets req.user = null and allows the request to continue.
+ */
 const optionalCitizenAuth = async (req, res, next) => {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -41,6 +50,7 @@ const optionalCitizenAuth = async (req, res, next) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET || "citysync_public_citizen_jwt_secret_key_2026");
     req.user = await CitizenUser.findById(decoded.userId).select("-password");
   } catch {
+    // Treat expired/invalid tokens as unauthenticated on optional routes
     req.user = null;
   }
   next();

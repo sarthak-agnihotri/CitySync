@@ -7,8 +7,10 @@ const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
 
+// Create the Express application instance
 const app = express();
 
+// Core authentication, user, department, resource, notification, audit, and grievance routes
 const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/userRoutes");
 const authMiddleware = require("./middleware/authMiddleware");
@@ -30,6 +32,7 @@ const allowedOrigins = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(",").map((o) => o.trim())
   : ["http://localhost:5173", "http://127.0.0.1:5173"];
 
+// Enable Cross-Origin Resource Sharing with credentials and standard REST methods
 app.use(
   cors({
     origin: (origin, callback) => {
@@ -50,6 +53,7 @@ app.use(
   })
 );
 
+// Parse incoming JSON request bodies into req.body
 app.use(express.json());
 
 // Root health & ping endpoints for Render health checks
@@ -61,8 +65,10 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok", message: "CitySync backend is running" });
 });
 
+// Public & token-issuing authentication routes (login, register, etc.)
 app.use("/api/auth", authRoutes);
 
+// Protected route to verify the caller's JWT and return the authenticated user profile
 app.get("/api/auth/me", authMiddleware, (req, res) => {
   res.json({
     message: "You are authenticated",
@@ -70,6 +76,7 @@ app.get("/api/auth/me", authMiddleware, (req, res) => {
   });
 });
 
+// Department directory & user management endpoints
 app.use("/api/departments", departmentRoutes);
 app.use("/api/users", userRoutes);
 
@@ -88,5 +95,6 @@ app.use("/api/milestones", milestoneRoutes);
 // Task Assignment
 app.use("/api/tasks", taskRoutes);
 
+// Export app without calling app.listen() so tests can import it directly
 module.exports = app;
 

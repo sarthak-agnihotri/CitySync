@@ -10,7 +10,7 @@ const authMiddleware = require("../middleware/authMiddleware");
 const roleMiddleware = require("../middleware/roleMiddleware");
 const { getAuditLogs } = require("../controllers/auditController");
 
-// GET /api/audit — city admins only
+// GET /api/audit — fetch filtered/paginated audit logs (city admins only)
 router.get(
   "/",
   authMiddleware,

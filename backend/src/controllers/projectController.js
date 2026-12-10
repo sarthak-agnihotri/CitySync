@@ -11,6 +11,8 @@ const { predictProjectDelay } = require("../utils/mlClient");
 const User = require("../models/User");
 
 // ─── CREATE PROJECT ──────────────────────────────────────────────────────────
+// Creates a new project in "proposed" status, runs spatial/temporal conflict
+// detection against existing projects, and logs the creation in the audit trail.
 const createProject = async (req, res) => {
   try {
     let {
@@ -27,7 +29,7 @@ const createProject = async (req, res) => {
       priority
     } = req.body;
 
-    // Department officers can only create projects for their department
+    // RBAC: Department officers can only create projects for their assigned department
     if (req.user.role === "officer") {
       if (!req.user.department) {
         return res.status(403).json({
@@ -41,6 +43,7 @@ const createProject = async (req, res) => {
     // Department heads can create projects across all departments.
     // City admins retain administrative access.
 
+    // Fallback to the caller's department if none was explicitly provided in body
     if (!department && req.user.department) {
       department = req.user.department;
     }
@@ -88,7 +91,7 @@ const createProject = async (req, res) => {
       status: "proposed"
     });
 
-    // Detect spatial and temporal conflicts
+    // Detect spatial (proximity/zone) and temporal (date overlap) conflicts with other projects
     const detectedConflicts = await detectAndRecordConflicts(project);
 
     // Predict project delay risk via Python ML service (non-blocking if offline)
@@ -132,6 +135,8 @@ const createProject = async (req, res) => {
 };
 
 // ─── GET ALL PROJECTS ────────────────────────────────────────────────────────
+// Lists projects with optional filters (department, status, category, zone,
+// text search, and date range overlap), scoped by the user's role.
 const getAllProjects = async (req, res) => {
   try {
     const {
@@ -146,7 +151,7 @@ const getAllProjects = async (req, res) => {
 
     const filter = {};
 
-    // Officers can only view their own department's projects
+    // RBAC: Officers can only view their own department's projects
     if (req.user.role === "officer") {
       if (!req.user.department) {
         return res.status(403).json({
@@ -157,7 +162,7 @@ const getAllProjects = async (req, res) => {
       filter.department = req.user.department;
     }
 
-    // Assigned Department Heads can only view their own department's projects
+    // RBAC: Assigned Department Heads can only view their own department's projects
     else if (
       req.user.role === "department_head" &&
       req.user.department
@@ -165,7 +170,7 @@ const getAllProjects = async (req, res) => {
       filter.department = req.user.department;
     }
 
-    // City Admin and Central Department Head can filter across departments
+    // City Admin and Central Department Head (department === null) can filter across departments
     else if (department) {
       filter.department = department;
     }
@@ -173,6 +178,7 @@ const getAllProjects = async (req, res) => {
     if (category) filter.category = category;
     if (zone) filter.zone = zone;
 
+    // Case-insensitive search across title, address, and description
     if (search) {
       filter.$or = [
         { title: { $regex: search, $options: "i" } },
@@ -181,6 +187,7 @@ const getAllProjects = async (req, res) => {
       ];
     }
 
+    // Interval overlap filter: matches projects active at any point in [startDate, endDate]
     if (startDate || endDate) {
       if (startDate && !isNaN(new Date(startDate).getTime())) {
         filter.endDate = { $gte: new Date(startDate) };
@@ -206,6 +213,7 @@ const getAllProjects = async (req, res) => {
 };
 
 // ─── GET SINGLE PROJECT ───────────────────────────────────────────────────────
+// Retrieves full project details along with all associated spatial/temporal conflicts.
 const getProjectById = async (req, res) => {
   try {
     const project = await Project.findById(req.params.id)
@@ -216,7 +224,7 @@ const getProjectById = async (req, res) => {
       return res.status(404).json({ message: "Project not found" });
     }
 
-    // Officers and assigned Department Heads can access
+    // RBAC: Officers and assigned Department Heads can access
     // only projects from their own department.
     const projectDepartmentId =
       project.department?._id?.toString() ||
@@ -242,7 +250,7 @@ const getProjectById = async (req, res) => {
       }
     }
 
-    // Find all conflicts involving this project
+    // Find all conflicts where this project appears on either side of the pair
     const conflicts = await Conflict.find({
       $or: [{ projectA: project._id }, { projectB: project._id }]
     })
@@ -268,6 +276,8 @@ const getProjectById = async (req, res) => {
 };
 
 // ─── UPDATE PROJECT ──────────────────────────────────────────────────────────
+// Updates whitelisted project fields, re-runs conflict detection if dates or
+// location changed, and logs before/after state to the audit trail.
 const updateProject = async (req, res) => {
   try {
     const project = await Project.findById(req.params.id);
@@ -276,7 +286,7 @@ const updateProject = async (req, res) => {
       return res.status(404).json({ message: "Project not found" });
     }
 
-    // Officers and assigned Department Heads can update
+    // RBAC: Officers and assigned Department Heads can update
     // only projects belonging to their own department.
     const isDepartmentScopedUser =
       req.user.role === "officer" ||
@@ -301,6 +311,7 @@ const updateProject = async (req, res) => {
 
     const previousState = project.toObject();
 
+    // Whitelist updatable fields to protect department ownership and creator metadata
     const allowedFields = [
       "title",
       "description",
@@ -318,6 +329,7 @@ const updateProject = async (req, res) => {
 
     let datesOrLocationChanged = false;
 
+    // Track whether schedule or spatial fields changed so we know to re-run conflict detection
     allowedFields.forEach((field) => {
       if (req.body[field] !== undefined) {
         if (field === "startDate" || field === "endDate" || field === "coordinates" || field === "zone") {
@@ -335,6 +347,7 @@ const updateProject = async (req, res) => {
 
     await project.save();
 
+    // Re-evaluate spatial/temporal conflicts only when relevant fields were modified
     let newConflicts = [];
     if (datesOrLocationChanged) {
       newConflicts = await detectAndRecordConflicts(project);
@@ -367,6 +380,8 @@ const updateProject = async (req, res) => {
 };
 
 // ─── CANCEL / DELETE PROJECT ──────────────────────────────────────────────────
+// Soft-cancels a project (`status = "cancelled"`), auto-resolves its active
+// conflicts, and writes an audit log entry.
 const deleteProject = async (req, res) => {
   try {
     const project = await Project.findById(req.params.id);
@@ -375,7 +390,7 @@ const deleteProject = async (req, res) => {
       return res.status(404).json({ message: "Project not found" });
     }
 
-    // Officers and assigned Department Heads can cancel
+    // RBAC: Officers and assigned Department Heads can cancel
     // only projects belonging to their own department.
     const isDepartmentScopedUser =
       req.user.role === "officer" ||
@@ -398,11 +413,11 @@ const deleteProject = async (req, res) => {
       }
     }
 
-    // Soft delete: set status to cancelled
+    // Soft delete: preserve project record by setting status to "cancelled"
     project.status = "cancelled";
     await project.save();
 
-    // Mark active conflicts as resolved (cancelled)
+    // Auto-resolve any open conflicts involving this cancelled project
     await Conflict.updateMany(
       {
         $or: [{ projectA: project._id }, { projectB: project._id }],
@@ -436,12 +451,15 @@ const deleteProject = async (req, res) => {
 };
 
 // ─── MASTER CITY TIMELINE (GANTT VIEW) ────────────────────────────────────────
+// Builds a Gantt-ready timeline of non-cancelled projects, annotated with the
+// count of active conflicts per project.
 const getTimelineSchedule = async (req, res) => {
   try {
     const { department, category, status } = req.query;
+    // Exclude cancelled projects from the active schedule
     const filter = { status: { $ne: "cancelled" } };
 
-    // Officers can see only their own department's timeline
+    // RBAC: Officers can see only their own department's timeline
     if (req.user.role === "officer") {
       if (!req.user.department) {
         return res.status(403).json({
@@ -452,7 +470,7 @@ const getTimelineSchedule = async (req, res) => {
       filter.department = req.user.department;
     }
 
-    // Assigned Department Heads can see only their own department's timeline
+    // RBAC: Assigned Department Heads can see only their own department's timeline
     else if (
       req.user.role === "department_head" &&
       req.user.department
@@ -471,7 +489,7 @@ const getTimelineSchedule = async (req, res) => {
       .populate("department", "name code")
       .sort({ startDate: 1 });
 
-    // Count active conflicts per project
+    // Build a lookup map of projectId -> active conflict count
     const activeConflicts = await Conflict.find({
       status: { $in: ["detected", "under_review"] }
     });
@@ -484,6 +502,7 @@ const getTimelineSchedule = async (req, res) => {
       conflictCountMap[pB] = (conflictCountMap[pB] || 0) + 1;
     });
 
+    // Shape response objects for the frontend Gantt chart component
     const timeline = projects.map((p) => ({
       id: p._id,
       title: p.title,
@@ -509,12 +528,13 @@ const getTimelineSchedule = async (req, res) => {
 };
 
 // ─── CALENDAR VIEW ────────────────────────────────────────────────────────────
+// Returns non-cancelled projects overlapping a given year/month for calendar display.
 const getCalendarSchedule = async (req, res) => {
   try {
     const { year, month } = req.query;
     const filter = { status: { $ne: "cancelled" } };
 
-    // Officers can see only their own department's calendar
+    // RBAC: Officers can see only their own department's calendar
     if (req.user.role === "officer") {
       if (!req.user.department) {
         return res.status(403).json({
@@ -525,7 +545,7 @@ const getCalendarSchedule = async (req, res) => {
       filter.department = req.user.department;
     }
 
-    // Assigned Department Heads can see only their own department's calendar
+    // RBAC: Assigned Department Heads can see only their own department's calendar
     else if (
       req.user.role === "department_head" &&
       req.user.department
@@ -538,6 +558,7 @@ const getCalendarSchedule = async (req, res) => {
       filter.department = req.query.department;
     }
 
+    // Match any project whose [startDate, endDate] overlaps the requested calendar month
     if (year && month) {
       const startOfMonth = new Date(year, month - 1, 1);
       const endOfMonth = new Date(year, month, 0, 23, 59, 59);

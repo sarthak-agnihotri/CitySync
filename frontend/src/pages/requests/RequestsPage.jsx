@@ -235,24 +235,9 @@ export function RequestsPage() {
   };
 
   // Check whether the logged-in user can approve/reject/return a request
-  const canApproveReject = (req) => {
-    if (isRole("city_admin")) return true;
-
-    if (isRole("department_head")) {
-      // Central Department Head can review all departments
-      if (!userDepartmentId) return true;
-
-      const resourceDepartmentId =
-        req.resource?.ownerDepartment?._id ||
-        req.resource?.ownerDepartment;
-
-      return (
-        String(resourceDepartmentId) === String(userDepartmentId)
-      );
-    }
-
-    return false;
-  };
+ const canApproveReject = () => {
+  return isRole("city_admin");
+};
 
   // Search and status filters
   const filteredRequests = requests.filter((r) => {

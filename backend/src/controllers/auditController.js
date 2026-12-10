@@ -5,12 +5,16 @@
  */
 const AuditLog = require("../models/AuditLog");
 
-// ─── GET AUDIT LOGS (admin only) ──────────────────────────────────────────────
+/**
+ * Fetch filtered audit log entries (admin only).
+ * Supports filtering by targetType, performedBy, action, department, and date range.
+ */
 const getAuditLogs = async (req, res) => {
   try {
     const { targetType, performedBy, action, department, startDate, endDate } =
       req.query;
 
+    // Build dynamic Mongoose query filter from optional query parameters
     const filter = {};
 
     if (targetType) filter.targetType = targetType;
@@ -18,12 +22,14 @@ const getAuditLogs = async (req, res) => {
     if (action) filter.action = action;
     if (department) filter.department = department;
 
+    // Apply inclusive date range bounds on createdAt when provided
     if (startDate || endDate) {
       filter.createdAt = {};
       if (startDate) filter.createdAt.$gte = new Date(startDate);
       if (endDate) filter.createdAt.$lte = new Date(endDate);
     }
 
+    // Return newest 200 matching logs with actor and department details populated
     const logs = await AuditLog.find(filter)
       .populate("performedBy", "name email role")
       .populate("department", "name code")
