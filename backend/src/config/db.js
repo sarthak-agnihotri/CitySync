@@ -14,12 +14,10 @@ const mongoose = require("mongoose");
  */
 const connectDB = async () => {
   try {
-    // Connect using the connection string in .env and target the "test" database
+    // Connect using the connection string in .env (defaults to local citysync DB)
     const mongoUri = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/citysync";
 
-    await mongoose.connect(mongoUri, {
-      dbName: "test"
-    });
+    await mongoose.connect(mongoUri);
 
     console.log("MongoDB connected successfully");
   } catch (error) {
