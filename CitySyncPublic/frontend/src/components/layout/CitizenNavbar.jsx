@@ -21,6 +21,8 @@ import { useLanguage } from "../../context/LanguageContext";
 import { ThemeToggle } from "../common/ThemeToggle";
 import { NotificationAPI } from "../../api/client";
 
+const MAIN_PORTAL_URL = import.meta.env.VITE_MAIN_PORTAL_URL || "http://127.0.0.1:5173";
+
 export function CitizenNavbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -115,7 +117,7 @@ export function CitizenNavbar() {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-5" aria-label="Main Navigation">
+          <nav className="hidden md:flex items-center gap-4 lg:gap-5 whitespace-nowrap" aria-label="Main Navigation">
             <NavLink
               to="/"
               className={({ isActive }) =>
@@ -183,6 +185,18 @@ export function CitizenNavbar() {
                 <span>{t("nav.myHistory")}</span>
               </NavLink>
             )}
+
+            {/* Compact link back to Main CitySync Portal */}
+            <a
+              href={MAIN_PORTAL_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors whitespace-nowrap shrink-0"
+              title={t("nav.staffPortal")}
+            >
+              <span>{t("nav.mainPortal")}</span>
+              <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+            </a>
           </nav>
 
           {/* Right Actions */}
@@ -373,6 +387,19 @@ export function CitizenNavbar() {
                 </Link>
               </>
             )}
+
+            {/* Mobile link back to Main CitySync Portal */}
+            <a
+              href={MAIN_PORTAL_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileMenuOpen(false)}
+              className="px-3 py-2 rounded-md text-sm font-medium text-emerald-700 dark:text-emerald-400 hover:bg-[var(--bg-surface-secondary)] flex items-center justify-between"
+              title={t("nav.staffPortal")}
+            >
+              <span>{t("nav.mainPortal")}</span>
+              <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            </a>
           </nav>
 
           <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-col gap-2">

@@ -14,6 +14,7 @@ export const publicTranslations = {
     "nav.register": "Register Citizen",
     "nav.reportNow": "Report Now",
     "nav.staffPortal": "Municipal Staff Portal",
+    "nav.mainPortal": "Admin/Staff Portal",
     "nav.signOut": "Sign Out",
 
     // Hero
@@ -209,6 +210,7 @@ export const publicTranslations = {
     "nav.register": "नागरिक पंजीकरण",
     "nav.reportNow": "शिकायत करें",
     "nav.staffPortal": "नगरपालिका स्टाफ पोर्टल",
+    "nav.mainPortal": "एडमिन/स्टाफ पोर्टल",
     "nav.signOut": "साइन आउट",
 
     // Hero
