@@ -25,6 +25,16 @@ import { StatusPill } from "../../components/common/StatusPill";
 import { LoadingSpinner } from "../../components/common/LoadingSpinner";
 import { EmptyState } from "../../components/common/EmptyState";
 
+const CITIZEN_BACKEND_URL = (
+  import.meta.env.VITE_CITIZEN_API_URL || "http://127.0.0.1:5001"
+).replace(/\/$/, "");
+
+const resolveCitizenAssetUrl = (url = "") => {
+  if (!url) return "";
+  if (/^https?:\/\//i.test(url)) return url;
+  return `${CITIZEN_BACKEND_URL}${url.startsWith("/") ? url : `/${url}`}`;
+};
+
 const getId = (value) => {
   if (!value) return "";
   return String(typeof value === "object" ? value._id || value.id || "" : value);
@@ -367,7 +377,7 @@ export function GrievancesPage() {
 
                       <span className="req-requester-info">
                         Ticket: <strong>{grievance.ticketId}</strong>
-                        {" "}�{" "}
+                        {" "}•{" "}
                         {grievance.category?.replace(/_/g, " ")}
                       </span>
                     </div>
@@ -449,9 +459,9 @@ export function GrievancesPage() {
                         </button>
                       )}
 
-                    {/* Assigned Officer starts work */}
-                    {isAssignedOfficer &&
-                      grievance.status === "assigned_to_dept" && (
+                    {/* Assigned Officer or Admin starts work */}
+                    {canUpdate &&
+                      ["assigned_to_dept", "reopened"].includes(grievance.status) && (
                         <button
                           className="btn btn-primary btn-sm"
                           onClick={() => handleStartWork(grievance._id)}
@@ -468,7 +478,7 @@ export function GrievancesPage() {
 
                     {/* Assigned Officer or Admin resolves grievance */}
                     {canUpdate &&
-                      grievance.status === "in_progress" && (
+                      ["in_progress", "reopened"].includes(grievance.status) && (
                         <button
                           className="btn btn-success btn-sm"
                           onClick={() => openDetails(grievance)}
@@ -671,25 +681,28 @@ export function GrievancesPage() {
 
               {selectedDetail.images && selectedDetail.images.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-3">
-                  {selectedDetail.images.map((image, index) => (
-                    <a
-                      key={`${image.url}-${index}`}
-                      href={image.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block"
-                    >
-                      <img
-                        src={image.url}
-                        alt={image.originalName || `Grievance photo ${index + 1}`}
-                        className="w-full h-56 object-cover rounded-lg border border-[var(--border-subtle)]"
-                      />
+                  {selectedDetail.images.map((image, index) => {
+                    const imgSrc = resolveCitizenAssetUrl(image.url);
+                    return (
+                      <a
+                        key={`${image.url}-${index}`}
+                        href={imgSrc}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block"
+                      >
+                        <img
+                          src={imgSrc}
+                          alt={image.originalName || `Grievance photo ${index + 1}`}
+                          className="w-full h-56 object-cover rounded-lg border border-[var(--border-subtle)]"
+                        />
 
-                      <p className="text-xs mt-2 text-[var(--text-muted)]">
-                        {image.originalName || `Photo ${index + 1}`}
-                      </p>
-                    </a>
-                  ))}
+                        <p className="text-xs mt-2 text-[var(--text-muted)]">
+                          {image.originalName || `Photo ${index + 1}`}
+                        </p>
+                      </a>
+                    );
+                  })}
                 </div>
               ) : (
                 <p className="detail-paragraph">
@@ -720,7 +733,7 @@ export function GrievancesPage() {
               (isOfficer &&
                 getId(selectedDetail.assignedTo) ===
                 getId(user?._id || user?.id))) &&
-              selectedDetail.status === "in_progress" && (
+              ["in_progress", "reopened"].includes(selectedDetail.status) && (
                 <form onSubmit={handleResolve}>
                   <div className="form-group">
                     <label>Resolution Notes *</label>

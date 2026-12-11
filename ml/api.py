@@ -55,6 +55,12 @@ def parse_project_features(payload: dict) -> pd.DataFrame:
     if is_monsoon is None:
         is_monsoon = 1 if start_month in (6, 7, 8, 9) else 0
 
+    raw_budget = payload.get("estimated_budget")
+    if raw_budget is None or raw_budget == "":
+        raw_budget = payload.get("estimatedBudget")
+    if raw_budget is None or raw_budget == "":
+        raw_budget = 1000000
+
     return pd.DataFrame(
         [
             {
@@ -63,9 +69,7 @@ def parse_project_features(payload: dict) -> pd.DataFrame:
                 "priority": str(payload.get("priority", "medium")),
                 "start_month": start_month,
                 "duration_days": duration_days,
-                "estimated_budget": float(
-                    payload.get("estimated_budget", payload.get("estimatedBudget", 1000000))
-                ),
+                "estimated_budget": float(raw_budget),
                 "is_monsoon": int(is_monsoon),
                 "has_conflict": int(bool(payload.get("has_conflict", False))),
             }
