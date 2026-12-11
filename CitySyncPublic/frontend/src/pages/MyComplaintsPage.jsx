@@ -21,12 +21,28 @@ export function MyComplaintsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    GrievanceAPI.getMyGrievances()
-      .then((data) => {
-        setComplaints(data.grievances || []);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    const fetchMyComplaints = () => {
+      GrievanceAPI.getMyGrievances()
+        .then((data) => {
+          setComplaints(data.grievances || []);
+        })
+        .catch(() => {})
+        .finally(() => setLoading(false));
+    };
+
+    fetchMyComplaints();
+
+    const handleVisibleRefresh = () => {
+      if (document.visibilityState === "visible") {
+        fetchMyComplaints();
+      }
+    };
+    window.addEventListener("focus", handleVisibleRefresh);
+    document.addEventListener("visibilitychange", handleVisibleRefresh);
+    return () => {
+      window.removeEventListener("focus", handleVisibleRefresh);
+      document.removeEventListener("visibilitychange", handleVisibleRefresh);
+    };
   }, []);
 
   const getStatusLabel = (status) => {
@@ -131,6 +147,9 @@ export function MyComplaintsPage() {
                   </span>
                   <span className="text-[11px] text-[var(--text-muted)]">
                     • {item.assignedDepartment}
+                    {item.assignedOfficerName
+                      ? ` • ${isHindi ? "अधिकारी" : "Officer"}: ${item.assignedOfficerName}`
+                      : ""}
                   </span>
 
                   {/* SLA Tracker */}

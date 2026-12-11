@@ -220,6 +220,47 @@ const submitGrievance = async (req, res) => {
   }
 };
 
+// Safely resolve assigned officer names from the shared users collection
+const attachAssignedOfficerNames = async (grievances) => {
+  const list = Array.isArray(grievances) ? grievances : [grievances];
+  const officerIds = [
+    ...new Set(
+      list
+        .map((g) => (g && g.assignedTo ? String(g.assignedTo) : null))
+        .filter(Boolean)
+    )
+  ];
+
+  const officerMap = new Map();
+  if (officerIds.length > 0) {
+    try {
+      const { ObjectId } = Grievance.db.base.Types;
+      const objectIds = officerIds
+        .filter((id) => ObjectId.isValid(id))
+        .map((id) => new ObjectId(id));
+      if (objectIds.length > 0) {
+        const users = await Grievance.db
+          .collection("users")
+          .find({ _id: { $in: objectIds } }, { projection: { name: 1 } })
+          .toArray();
+        users.forEach((u) => officerMap.set(String(u._id), u.name));
+      }
+    } catch {
+      // Non-blocking fallback if users collection lookup fails
+    }
+  }
+
+  const enriched = list.map((doc) => {
+    const obj = doc && typeof doc.toObject === "function" ? doc.toObject() : { ...doc };
+    obj.assignedOfficerName = obj.assignedTo
+      ? officerMap.get(String(obj.assignedTo)) || null
+      : null;
+    return obj;
+  });
+
+  return Array.isArray(grievances) ? enriched : enriched[0];
+};
+
 // Public track by Ticket ID (case-insensitive exact match)
 const trackGrievance = async (req, res) => {
   try {
@@ -236,7 +277,8 @@ const trackGrievance = async (req, res) => {
       return res.status(404).json({ message: "No complaint found with this Ticket ID" });
     }
 
-    res.json({ grievance });
+    const enrichedGrievance = await attachAssignedOfficerNames(grievance);
+    res.json({ grievance: enrichedGrievance });
   } catch (err) {
     console.error("Tracking error:", err);
     res.status(500).json({ message: "Failed to look up grievance status" });
@@ -247,7 +289,8 @@ const trackGrievance = async (req, res) => {
 const getMyGrievances = async (req, res) => {
   try {
     const grievances = await Grievance.find({ citizen: req.user._id }).sort({ createdAt: -1 });
-    res.json({ count: grievances.length, grievances });
+    const enrichedGrievances = await attachAssignedOfficerNames(grievances);
+    res.json({ count: enrichedGrievances.length, grievances: enrichedGrievances });
   } catch (err) {
     res.status(500).json({ message: "Failed to retrieve your complaints" });
   }

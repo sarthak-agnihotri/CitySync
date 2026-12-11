@@ -45,6 +45,29 @@ const formatDate = (value) => {
   return new Date(value).toLocaleString();
 };
 
+const GRIEVANCE_SYNC_CHANNEL = "citysync-grievances-sync";
+const GRIEVANCE_SYNC_STORAGE_KEY = "citysync_grievance_sync_ts";
+
+const broadcastGrievanceSync = () => {
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      const channel = new BroadcastChannel(GRIEVANCE_SYNC_CHANNEL);
+      channel.postMessage({ type: "updated", ts: Date.now() });
+      channel.close();
+    }
+  } catch {
+    // Ignore BroadcastChannel errors
+  }
+
+  try {
+    localStorage.setItem(GRIEVANCE_SYNC_STORAGE_KEY, String(Date.now()));
+  } catch {
+    // Ignore storage errors
+  }
+
+  window.dispatchEvent(new CustomEvent("citysync:refresh-data"));
+};
+
 export function GrievancesPage() {
   const { user, isRole } = useAuth();
   const { showToast } = useToast();
@@ -77,8 +100,10 @@ export function GrievancesPage() {
   const [updatingId, setUpdatingId] = useState(null);
 
   // Load grievances and departments
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+    }
 
     try {
       const grievanceRequest = GrievancesAPI.list();
@@ -90,28 +115,76 @@ export function GrievancesPage() {
       }
 
       const results = await Promise.all(requests);
+      const latestGrievances = results[0].grievances || [];
 
-      setGrievances(results[0].grievances || []);
+      setGrievances(latestGrievances);
+
+      setSelectedDetail((prev) =>
+        prev ? latestGrievances.find((g) => g._id === prev._id) || prev : prev
+      );
+      setSelectedGrievance((prev) =>
+        prev ? latestGrievances.find((g) => g._id === prev._id) || prev : prev
+      );
 
       if (results[1]) {
         setDepartments(results[1].departments || []);
       }
     } catch (error) {
-      showToast(error.message || "Failed to load grievances", "error");
+      if (!silent) {
+        showToast(error.message || "Failed to load grievances", "error");
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, [isAdmin, isDepartmentHead, showToast]);
 
   useEffect(() => {
     loadData();
 
-    const handleRefresh = () => loadData();
+    const handleRefresh = () => loadData(true);
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === "visible") {
+        loadData(true);
+      }
+    };
+    const handleStorageSync = (e) => {
+      if (e.key === GRIEVANCE_SYNC_STORAGE_KEY) {
+        loadData(true);
+      }
+    };
+
+    let channel;
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        channel = new BroadcastChannel(GRIEVANCE_SYNC_CHANNEL);
+        channel.onmessage = () => loadData(true);
+      }
+    } catch {
+      // Ignore BroadcastChannel errors
+    }
+
+    const pollTimer = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        loadData(true);
+      }
+    }, 8000);
 
     window.addEventListener("citysync:refresh-data", handleRefresh);
+    window.addEventListener("focus", handleVisibilityOrFocus);
+    window.addEventListener("storage", handleStorageSync);
+    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
 
     return () => {
+      clearInterval(pollTimer);
       window.removeEventListener("citysync:refresh-data", handleRefresh);
+      window.removeEventListener("focus", handleVisibilityOrFocus);
+      window.removeEventListener("storage", handleStorageSync);
+      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+      if (channel) {
+        channel.close();
+      }
     };
   }, [loadData]);
 
@@ -136,6 +209,11 @@ export function GrievancesPage() {
 
   // Open assignment modal
   const openAssignModal = async (grievance) => {
+    if (getId(grievance.assignedTo)) {
+      showToast("An officer is already assigned to this grievance", "info");
+      return;
+    }
+
     const existingDepartmentId = getId(grievance.assignedDepartmentId);
     const initialDepartmentId = isDepartmentHead
       ? userDepartmentId
@@ -174,9 +252,15 @@ export function GrievancesPage() {
       setAssignOpen(false);
       setSelectedGrievance(null);
 
-      await loadData();
+      await loadData(true);
+      broadcastGrievanceSync();
     } catch (error) {
       showToast(error.message || "Failed to assign grievance", "error");
+      if (/already assigned/i.test(error.message || "")) {
+        setAssignOpen(false);
+        setSelectedGrievance(null);
+        await loadData(true);
+      }
     } finally {
       setAssigning(false);
     }
@@ -192,7 +276,8 @@ export function GrievancesPage() {
       });
 
       showToast("Grievance marked as in progress", "success");
-      await loadData();
+      await loadData(true);
+      broadcastGrievanceSync();
     } catch (error) {
       showToast(error.message || "Failed to update grievance", "error");
     } finally {
@@ -223,7 +308,8 @@ export function GrievancesPage() {
       setSelectedDetail(null);
       setResolutionNotes("");
 
-      await loadData();
+      await loadData(true);
+      broadcastGrievanceSync();
     } catch (error) {
       showToast(error.message || "Failed to resolve grievance", "error");
     } finally {
@@ -278,7 +364,7 @@ export function GrievancesPage() {
 
         <button
           className="btn btn-primary"
-          onClick={loadData}
+          onClick={() => loadData()}
           disabled={loading}
         >
           <RefreshCw size={15} />
@@ -351,6 +437,8 @@ export function GrievancesPage() {
             const isAssignedOfficer =
               isOfficer &&
               getId(grievance.assignedTo) === getId(user?._id || user?.id);
+
+            const hasAssignedOfficer = Boolean(getId(grievance.assignedTo));
 
             const canAssign = isAdmin || isDepartmentHead;
 
@@ -447,7 +535,19 @@ export function GrievancesPage() {
                     </button>
 
                     {/* City Admin and Department Head assignment */}
-                    {canAssign &&
+                    {hasAssignedOfficer &&
+                    grievance.status !== "resolved" &&
+                    grievance.status !== "rejected" ? (
+                      <span
+                        className="status-pill pill-approved"
+                        style={{ padding: "6px 12px", fontSize: "12px" }}
+                        title={`Assigned to ${grievance.assignedTo?.name || "Officer"}`}
+                      >
+                        <UserCheck size={14} />
+                        <span>Assigned</span>
+                      </span>
+                    ) : (
+                      canAssign &&
                       grievance.status !== "resolved" &&
                       grievance.status !== "rejected" && (
                         <button
@@ -457,7 +557,8 @@ export function GrievancesPage() {
                           <UserCheck size={14} />
                           <span>Assign Officer</span>
                         </button>
-                      )}
+                      )
+                    )}
 
                     {/* Assigned Officer or Admin starts work */}
                     {canUpdate &&

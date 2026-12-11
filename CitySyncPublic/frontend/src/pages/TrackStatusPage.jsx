@@ -13,7 +13,8 @@ import {
   ThumbsUp,
   Star,
   RotateCcw,
-  AlertTriangle
+  AlertTriangle,
+  UserCheck
 } from "lucide-react";
 import { GrievanceAPI } from "../api/client";
 import { useLanguage } from "../context/LanguageContext";
@@ -67,6 +68,25 @@ export function TrackStatusPage() {
       fetchTicket(q);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    if (!grievance?.ticketId) return;
+    const refreshCurrentTicket = () => {
+      if (document.visibilityState === "visible") {
+        GrievanceAPI.track(grievance.ticketId)
+          .then((res) => {
+            if (res?.grievance) setGrievance(res.grievance);
+          })
+          .catch(() => {});
+      }
+    };
+    window.addEventListener("focus", refreshCurrentTicket);
+    document.addEventListener("visibilitychange", refreshCurrentTicket);
+    return () => {
+      window.removeEventListener("focus", refreshCurrentTicket);
+      document.removeEventListener("visibilitychange", refreshCurrentTicket);
+    };
+  }, [grievance?.ticketId]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -323,6 +343,16 @@ export function TrackStatusPage() {
                 <p className="font-bold text-[var(--text-primary)]">{grievance.assignedDepartment}</p>
               </div>
             </div>
+
+            {grievance.assignedOfficerName && (
+              <div className="flex items-start gap-2.5">
+                <UserCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-semibold text-[var(--text-muted)]">{t("track.officerAssigned")}:</span>
+                  <p className="font-bold text-[var(--text-primary)]">{grievance.assignedOfficerName}</p>
+                </div>
+              </div>
+            )}
 
             <div className="flex items-start gap-2.5">
               <MapPin className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />

@@ -70,6 +70,18 @@ const assignGrievance = async (req, res) => {
       return res.status(404).json({ message: "Grievance not found" });
     }
 
+    if (["resolved", "rejected"].includes(grievance.status)) {
+      return res.status(400).json({
+        message: "Cannot assign an officer to a resolved or rejected grievance"
+      });
+    }
+
+    if (grievance.assignedTo) {
+      return res.status(409).json({
+        message: "An officer is already assigned to this grievance"
+      });
+    }
+
     // Verify target department exists and is active
     const department = await Department.findOne({
       _id: departmentId,
@@ -113,20 +125,52 @@ const assignGrievance = async (req, res) => {
 
     await grievance.save();
 
-    
-    // Notify the assigned Officer via the staff notifications collection
+    await grievance.populate([
+      { path: "assignedDepartmentId", select: "name code" },
+      { path: "assignedTo", select: "name email" },
+      { path: "assignedBy", select: "name" }
+    ]);
+
+    // Notify the assigned Officer and peer Admin/Department Heads via the staff notifications collection
     try {
-      await Grievance.db.collection("notifications").insertOne({
-        recipient: officer._id,
-        recipientDepartment: department._id,
-        type: "grievance_assigned",
-        title: "New Grievance Assigned",
-        message: `Grievance ${grievance.ticketId} has been assigned to you.`,
-        relatedGrievance: grievance._id,
-        isRead: false,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      });
+      const now = new Date();
+      const notificationDocs = [
+        {
+          recipient: officer._id,
+          recipientDepartment: department._id,
+          type: "grievance_assigned",
+          title: "New Grievance Assigned",
+          message: `Grievance ${grievance.ticketId} has been assigned to you.`,
+          relatedGrievance: grievance._id,
+          isRead: false,
+          createdAt: now,
+          updatedAt: now
+        }
+      ];
+
+      const overseers = await User.find({
+        _id: { $ne: req.user.userId },
+        $or: [
+          { role: "city_admin" },
+          { role: "department_head", department: department._id }
+        ]
+      }).select("_id department");
+
+      for (const overseer of overseers) {
+        notificationDocs.push({
+          recipient: overseer._id,
+          recipientDepartment: overseer.department || department._id,
+          type: "grievance_assigned",
+          title: "Grievance Assigned to Officer",
+          message: `Grievance ${grievance.ticketId} was assigned to ${officer.name} (${department.name}).`,
+          relatedGrievance: grievance._id,
+          isRead: false,
+          createdAt: now,
+          updatedAt: now
+        });
+      }
+
+      await Grievance.db.collection("notifications").insertMany(notificationDocs);
     } catch (notificationError) {
       console.error("Officer notification error:", notificationError.message);
     }
@@ -138,7 +182,7 @@ const assignGrievance = async (req, res) => {
           citizen: grievance.citizen,
           ticketId: grievance.ticketId,
           title: "Grievance Assigned",
-          message: `Your grievance has been assigned to ${department.name} for action.`,
+          message: `Your grievance has been assigned to ${department.name} (Officer: ${officer.name}) for action.`,
           type: "status_change",
           read: false,
           createdAt: new Date(),
@@ -148,7 +192,8 @@ const assignGrievance = async (req, res) => {
         console.error("Citizen notification error:", notificationError.message);
       }
     }
-res.json({
+
+    res.json({
       message: "Grievance assigned successfully",
       grievance
     });
@@ -214,6 +259,12 @@ const updateGrievance = async (req, res) => {
     }
 
     await grievance.save();
+
+    await grievance.populate([
+      { path: "assignedDepartmentId", select: "name code" },
+      { path: "assignedTo", select: "name email" },
+      { path: "assignedBy", select: "name" }
+    ]);
 
     
     // Notify the citizen about the latest grievance status

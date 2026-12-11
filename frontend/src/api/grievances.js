@@ -1,7 +1,7 @@
 import { apiFetch } from "./client";
 
 export const GrievancesAPI = {
-  list: () => apiFetch("/grievances"),
+  list: () => apiFetch("/grievances", { noCache: true }),
 
   assign: (grievanceId, departmentId, officerId) =>
     apiFetch(`/grievances/${grievanceId}/assign`, {
