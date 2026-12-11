@@ -1,8 +1,7 @@
 /**
- * User Management Routes (/api/users)
- * -----------------------------------
- * Administrative endpoints for listing users, querying department officers,
- * provisioning officer/department-head accounts, and assigning departments.
+ * @what Express router for /api/users endpoints.
+ * @why  Centralizes staff account creation and department assignment routes.
+ * @how  Restricts user management to city_admin while allowing department_head to list their department's officers.
  */
 const express = require("express");
 const router = express.Router();

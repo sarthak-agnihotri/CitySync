@@ -1,8 +1,8 @@
 /**
- * db.js
- * Database connection helper using Mongoose to connect to MongoDB.
+ * @what Connects the Citizen Portal backend to MongoDB.
+ * @why  Keeps database initialization isolated and consistent with the shared CitySync database.
+ * @how  Loads MONGO_URI from .env and connects via Mongoose, exiting on connection failure.
  */
-
 const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, "../../.env") });
 

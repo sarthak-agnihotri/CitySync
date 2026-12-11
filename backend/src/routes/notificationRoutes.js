@@ -1,9 +1,7 @@
-
 /**
- * Notification Routes (/api/notifications)
- * ----------------------------------------
- * User-scoped inbox endpoints for viewing alerts, marking single or all
- * notifications as read, and deleting notifications.
+ * @what Express router for /api/notifications endpoints.
+ * @why  Provides authenticated staff access to their personal alert inbox.
+ * @how  Applies authMiddleware and maps read/update routes to notificationController.
  */
 const express = require("express");
 const router = express.Router();

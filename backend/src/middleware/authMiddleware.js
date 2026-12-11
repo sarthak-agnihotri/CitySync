@@ -1,10 +1,7 @@
-
 /**
- * Authentication Middleware
- * -----------------------
- * Verifies the incoming JWT Bearer token on protected routes,
- * loads the corresponding user from MongoDB, and attaches `req.user`
- * for downstream route handlers and role checks.
+ * @what Verifies JWT Bearer tokens on protected staff API routes and attaches req.user.
+ * @why  Ensures only authenticated municipal staff can access internal coordination endpoints.
+ * @how  Extracts the Authorization header token, verifies it with JWT_SECRET, fetches the User and Department, and calls next().
  */
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");

@@ -1,11 +1,7 @@
-
 /**
- * Resource Request Controller
- *
- * Implements the full inter-departmental resource borrowing lifecycle:
- * submitting requests (with overlap conflict warnings), scoped listing/viewing,
- * approval (deducting inventory), rejection, return (restoring inventory), and
- * cancellation. All state transitions emit notifications and audit logs.
+ * @what Controller for inter-agency equipment borrowing requests.
+ * @why  Automates machinery inventory updates and approval notifications across departments.
+ * @how  Handles submit, approve, reject, return, and cancel transitions while adjusting Resource available quantities.
  */
 const ResourceRequest = require("../models/ResourceRequest");
 const Resource = require("../models/Resource");

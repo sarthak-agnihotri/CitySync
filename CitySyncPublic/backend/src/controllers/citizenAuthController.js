@@ -1,9 +1,8 @@
 /**
- * citizenAuthController.js
- * Handles citizen account registration, JWT login, profile retrieval/updates,
- * password changes, and OTP-based password reset flows.
+ * @what Controller for citizen registration, login, profile updates, and OTP password reset.
+ * @why  Gives citizens self-service account management without administrator intervention.
+ * @how  Hashes passwords with bcryptjs, issues 7-day citizen JWTs, and generates/verifies 15-minute 6-digit OTPs.
  */
-
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const CitizenUser = require("../models/CitizenUser");

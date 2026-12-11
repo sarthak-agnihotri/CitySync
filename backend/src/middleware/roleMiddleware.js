@@ -1,10 +1,7 @@
-
 /**
- * Role-Based Access Control (RBAC) Middleware
- * -------------------------------------------
- * Factory that returns an Express middleware restricting route access
- * to users whose `req.user.role` is in the `allowedRoles` list.
- * Must be mounted after `authMiddleware` so `req.user` is populated.
+ * @what Enforces Role-Based Access Control (RBAC) for city_admin, department_head, and officer roles.
+ * @why  Prevents unauthorized roles from performing privileged actions such as user management or conflict resolution.
+ * @how  Returns an Express middleware that checks if req.user.role is included in the allowedRoles list, returning 403 otherwise.
  */
 const roleMiddleware = (...allowedRoles) => {
   return (req, res, next) => {

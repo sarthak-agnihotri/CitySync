@@ -1,9 +1,8 @@
 /**
- * app.js — Express Application Setup
- * Configures global middleware (CORS, JSON parsing), health-check endpoints,
- * and mounts all feature route modules under `/api/*`.
+ * @what Assembles the Express application, CORS policy, JSON middleware, health endpoints, and all staff API routes.
+ * @why  Separates Express app wiring from server startup so routes can also be tested independently with Supertest.
+ * @how  Configures dynamic CORS, mounts /api/* routers, and exports the Express app instance.
  */
-
 const express = require("express");
 const cors = require("cors");
 require("dotenv").config();

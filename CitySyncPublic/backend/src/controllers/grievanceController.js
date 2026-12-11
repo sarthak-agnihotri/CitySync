@@ -1,13 +1,11 @@
-
 /**
- * grievanceController.js
- * Core business logic for citizen grievances: submission with auto-routing & SLA,
- * public ticket tracking, city-wide stats & map pins, community upvoting,
- * post-resolution rating/reopening, and in-portal notifications.
+ * @what Controller for citizen grievance submission, public map feed, tracking, upvoting, rating, and reopening.
+ * @why  Drives the public redressal workflow, SLA enforcement, and community priority escalation.
+ * @how  Calls ML NLP prediction for category/priority, routes to departments, computes SLA deadlines, and notifies both citizens and staff.
  */
-
 const Grievance = require("../models/Grievance");
 const CitizenNotification = require("../models/CitizenNotification");
+const { predictGrievance } = require("../utils/mlClient");
 
 // Category to default assigned department routing (null routes to City Admin Review)
 const DEPT_MAP = {
@@ -64,7 +62,7 @@ const submitGrievance = async (req, res) => {
       });
     }
 
-    const {
+    let {
       category,
       title,
       description,
@@ -74,8 +72,14 @@ const submitGrievance = async (req, res) => {
       longitude
     } = req.body;
 
-    if (!title || !description || !category || !zone) {
-      return res.status(400).json({ message: "Category, title, description, and zone are required." });
+    if (!title || !description || !zone) {
+      return res.status(400).json({ message: "Title, description, and zone are required." });
+    }
+
+    // Query ML NLP service for auto-category & urgency prediction (graceful fallback if offline)
+    const mlPrediction = await predictGrievance(title.trim(), description.trim());
+    if (!category || category === "auto") {
+      category = mlPrediction?.category || "other";
     }
 
     const name = req.user.name;
@@ -128,6 +132,9 @@ const submitGrievance = async (req, res) => {
       parsedLng = fallback.lng + (Math.random() - 0.5) * 0.015;
     }
 
+    const defaultPriority = category === "pothole" || category === "water_leakage" ? "high" : "medium";
+    const resolvedPriority = mlPrediction?.priority || defaultPriority;
+
     const grievance = await Grievance.create({
       ticketId,
       citizen: req.user._id,
@@ -147,9 +154,17 @@ const submitGrievance = async (req, res) => {
       assignedDepartment,
       assignedDepartmentId: department ? department._id : null,
       status: "submitted",
-      priority: category === "pothole" || category === "water_leakage" ? "high" : "medium",
+      priority: resolvedPriority,
       slaHours: sla,
-      slaDeadline
+      slaDeadline,
+      mlPrediction: mlPrediction
+        ? {
+            predictedCategory: mlPrediction.category,
+            categoryConfidence: mlPrediction.categoryConfidence,
+            predictedPriority: mlPrediction.priority,
+            priorityConfidence: mlPrediction.priorityConfidence
+          }
+        : undefined
     });
 
     // Create in-portal notification for the citizen

@@ -1,10 +1,8 @@
-
 /**
- * uploadMiddleware.js
- * Configures Multer for handling grievance evidence image uploads on disk.
- * Enforces allowed image extensions/MIME types and a 5 MB per-file size limit.
+ * @what Configures Multer disk storage and file validation for grievance photos.
+ * @why  Safely accepts 'Before' and 'After' photo evidence without external cloud storage.
+ * @how  Ensures the uploads/ directory exists, generates unique filenames, and enforces image MIME types and a 5 MB limit.
  */
-
 const fs = require("fs");
 const path = require("path");
 const multer = require("multer");

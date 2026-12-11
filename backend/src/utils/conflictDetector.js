@@ -1,9 +1,7 @@
 /**
- * Spatial & Temporal Conflict Detection Utility
- * ---------------------------------------------
- * Detects scheduling, geographic (Haversine distance), and zone overlaps
- * between active inter-departmental city projects. Supports both persisted
- * conflict recording (with admin/dept-head notifications) and dry-run previews.
+ * @what Detects spatial and temporal overlaps between civil works projects.
+ * @why  Prevents the 'dig-repair-dig' cycle by alerting officials before or when two departments excavate near each other.
+ * @how  Checks date intersection, computes Haversine distance (<=500m) or matching zone, scores severity, upserts Conflict records, and notifies admins/heads.
  */
 const Project = require("../models/Project");
 const Conflict = require("../models/Conflict");

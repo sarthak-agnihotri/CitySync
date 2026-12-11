@@ -1,9 +1,7 @@
-
 /**
- * Task Routes (/api/tasks)
- * ------------------------
- * Manages milestone-level tasks assigned to field officers: personal task
- * lists, milestone task views, task assignment, updates, and deletion.
+ * @what Express router for /api/tasks endpoints.
+ * @why  Exposes field engineering task routes under project milestones.
+ * @how  Applies authMiddleware and maps task CRUD/status endpoints to taskController.
  */
 const express = require("express");
 const router = express.Router();

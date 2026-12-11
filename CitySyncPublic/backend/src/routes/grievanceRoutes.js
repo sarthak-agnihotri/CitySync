@@ -1,10 +1,8 @@
 /**
- * grievanceRoutes.js
- * Express router for public grievance stats/tracking/map, authenticated complaint
- * submission/actions, and citizen in-portal notifications.
- * Mounted at /api/citizen/grievances in app.js.
+ * @what Express router for /api/citizen/grievances endpoints.
+ * @why  Connects public map/tracking endpoints and authenticated submission/upvote/rating actions.
+ * @how  Combines citizenAuthMiddleware and Multer upload.array('images', 3) with grievanceController handlers.
  */
-
 const express = require("express");
 const router = express.Router();
 const upload = require("../middleware/uploadMiddleware");

@@ -1,10 +1,8 @@
-
 /**
- * Milestone.js — Mongoose Schema for Project Milestones
- * Breaks a civic project into trackable phases with start/due dates,
- * priority levels, and completion statuses.
+ * @what Mongoose schema for project phase milestones.
+ * @why  Breaks multi-month civil works into trackable deliverables with target dates.
+ * @how  Links each milestone to a Project, tracks status/progress, and supports ordered deliverables.
  */
-
 const mongoose = require("mongoose");
 
 const milestoneSchema = new mongoose.Schema(

@@ -1,9 +1,8 @@
 /**
- * Grievance.js — Mongoose Schema for Citizen Grievances
- * Maps to the shared "grievances" collection created by the citizen portal,
- * allowing municipal staff to triage, assign, and resolve public complaints.
+ * @what Mongoose schema mirroring citizen grievances for the Staff Portal.
+ * @why  Allows municipal staff to query, assign, and update citizen complaints stored in the shared MongoDB database.
+ * @how  Defines ticketId, category, coordinates, images, assignedDepartment/assignedTo, status, priority, and SLA fields.
  */
-
 const mongoose = require("mongoose");
 
 const grievanceSchema = new mongoose.Schema(

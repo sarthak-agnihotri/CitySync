@@ -1,10 +1,8 @@
-
 /**
- * AuditLog.js — Mongoose Schema for Immutable Activity & Compliance Logs
- * Records who performed what action, on which entity, and captures before/after
- * state snapshots for accountability and debugging.
+ * @what Mongoose schema for the immutable system audit trail.
+ * @why  Provides accountability and tamper-evident tracking of project, conflict, resource, and user changes.
+ * @how  Stores action type, performer, targetType/targetId, previousState/newState snapshots, IP address, and timestamps.
  */
-
 const mongoose = require("mongoose");
 
 const auditLogSchema = new mongoose.Schema(

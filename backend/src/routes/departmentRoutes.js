@@ -1,9 +1,7 @@
-
 /**
- * Department Routes (/api/departments)
- * ------------------------------------
- * Manages municipal departments. All authenticated users can read
- * department info, while creation, updates, and deactivation are admin-only.
+ * @what Express router for /api/departments endpoints.
+ * @why  Lets all staff view departments while restricting creation/edits to City Admins.
+ * @how  Applies authMiddleware globally and roleMiddleware('city_admin') on POST/PUT/PATCH.
  */
 const express = require("express");
 const router = express.Router();

@@ -1,8 +1,8 @@
 /**
- * Conflict Controller
- * Manages inter-departmental project conflicts: listing, detail view, draft simulation, and resolution.
+ * @what Controller for listing, simulating, and resolving project conflicts.
+ * @why  Gives officials visibility into overlapping roadworks and a formal workflow to resolve or ignore clashes.
+ * @how  Handles GET conflicts (scoped by department for officers), POST draft simulation via checkConflictsDraft, and PUT resolve with notifications + audit logs.
  */
-
 const Conflict = require("../models/Conflict");
 const Project = require("../models/Project");
 const { checkConflictsDraft } = require("../utils/conflictDetector");

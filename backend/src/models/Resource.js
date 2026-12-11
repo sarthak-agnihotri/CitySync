@@ -1,10 +1,8 @@
-
 /**
- * Resource.js — Mongoose Schema for Shared Municipal Resources
- * Tracks machinery, vehicles, facilities, and personnel owned by a department
- * that can be requested and shared across agencies.
+ * @what Mongoose schema for shared heavy machinery and equipment.
+ * @why  Enables cross-department visibility of idle equipment so agencies avoid redundant rentals.
+ * @how  Tracks resource name, type, owning department, total/available quantities, and operational status.
  */
-
 const mongoose = require("mongoose");
 
 const resourceSchema = new mongoose.Schema(

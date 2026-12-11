@@ -1,10 +1,8 @@
-
 /**
- * Milestone Controller
- * Manages CRUD operations for project milestones with department-scoped RBAC,
- * project schedule boundary validation, and audit logging.
+ * @what Controller for creating, updating, and listing project milestones.
+ * @why  Enables structured phase tracking within each infrastructure project.
+ * @how  Verifies project access permissions, mutates Milestone documents, and records AuditLog entries.
  */
-
 const Milestone = require("../models/Milestone");
 const Project = require("../models/Project");
 const { logAudit } = require("../utils/notifyAudit");

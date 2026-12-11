@@ -1,10 +1,7 @@
-
 /**
- * Resource Inventory Routes (/api/resources)
- * ------------------------------------------
- * Manages shared municipal equipment and resources. Read access is open to all
- * authenticated users; creating/updating requires admin or dept-head roles,
- * while deactivation is strictly admin-only.
+ * @what Express router for /api/resources endpoints.
+ * @why  Exposes shared machinery inventory endpoints to authenticated staff.
+ * @how  Applies authMiddleware and roleMiddleware checks before resourceController handlers.
  */
 const express = require("express");
 const router = express.Router();

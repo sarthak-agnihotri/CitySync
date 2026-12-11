@@ -1,9 +1,8 @@
 /**
- * Notification.js — Mongoose Schema for In-App User Notifications
- * Delivers real-time alerts to staff for resource requests, project conflicts,
- * task assignments, and citizen grievances.
+ * @what Mongoose schema for in-app staff notifications.
+ * @why  Delivers real-time alerts for project conflicts, machinery requests, and grievance assignments.
+ * @how  Stores recipient User reference, notification type, title, message, read status, and optional related references.
  */
-
 const mongoose = require("mongoose");
 
 const notificationSchema = new mongoose.Schema(

@@ -1,9 +1,8 @@
 /**
- * Conflict.js — Mongoose Schema for Inter-Departmental Project Conflicts
- * Tracks spatial, zone, and schedule overlaps detected between two civic projects
- * so departments can coordinate and resolve clashes before work begins.
+ * @what Mongoose schema representing a detected spatial or temporal clash between two projects.
+ * @why  Tracks inter-departmental collisions from detection through administrative resolution.
+ * @how  References projectA, projectB, departmentsInvolved, conflictType, severity, distanceMeters, status, and resolutionNotes.
  */
-
 const mongoose = require("mongoose");
 
 const conflictSchema = new mongoose.Schema(

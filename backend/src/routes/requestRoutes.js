@@ -1,9 +1,7 @@
-
 /**
- * Resource Request Routes (/api/requests)
- * ---------------------------------------
- * Handles inter-departmental resource borrowing lifecycle: submission,
- * listing, approval/rejection, return tracking, and cancellation.
+ * @what Express router for /api/requests endpoints.
+ * @why  Manages equipment borrowing workflow routes across departments.
+ * @how  Applies authMiddleware and restricts approve/reject/return actions to city_admin and department_head.
  */
 const express = require("express");
 const router = express.Router();

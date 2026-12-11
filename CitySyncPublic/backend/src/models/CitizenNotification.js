@@ -1,9 +1,8 @@
 /**
- * CitizenNotification.js
- * Mongoose model for in-portal notifications sent to registered citizens
- * (e.g., ticket registration, status updates, resolution, and feedback alerts).
+ * @what Mongoose schema for in-portal citizen notifications.
+ * @why  Notifies residents when their complaint is registered, updated, or resolved.
+ * @how  Stores citizen reference, ticketId, title, message, type, and isRead flag.
  */
-
 const mongoose = require("mongoose");
 
 const citizenNotificationSchema = new mongoose.Schema(

@@ -1,9 +1,8 @@
 /**
- * Grievance Controller
- * Handles citizen grievance retrieval, department/officer assignment, and status updates
- * with role-based access control and dual staff/citizen notifications.
+ * @what Staff-side controller for viewing, assigning, and updating citizen grievances.
+ * @why  Connects citizen-filed complaints to municipal department heads and field officers for resolution.
+ * @how  Filters grievances by role/department, assigns officers (city_admin/department_head), and updates status/resolution details.
  */
-
 const Grievance = require("../models/Grievance");
 const Department = require("../models/Department");
 const User = require("../models/User");

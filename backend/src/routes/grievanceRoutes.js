@@ -1,8 +1,7 @@
 /**
- * Grievance Routes (/api/grievances)
- * ----------------------------------
- * Manages citizen/field grievances: listing, officer assignment, and
- * status/resolution updates. Protected by JWT authentication.
+ * @what Express router for staff /api/grievances endpoints.
+ * @why  Allows staff to view, assign, and resolve citizen complaints.
+ * @how  Applies authMiddleware, restricts POST /:id/assign to admins/heads, and delegates update checks to the controller.
  */
 const express = require("express");
 const router = express.Router();

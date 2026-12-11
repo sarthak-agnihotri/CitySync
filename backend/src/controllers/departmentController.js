@@ -1,9 +1,8 @@
-
 /**
- * Department Controller
- * Manages municipal departments: creation, active-only listing/lookup, updates, and soft deactivation.
+ * @what Controller for CRUD operations on municipal departments.
+ * @why  Lets City Admins maintain the city's agency directory while allowing staff to view active departments.
+ * @how  Queries and updates the Department collection and logs administrative changes.
  */
-
 const Department = require("../models/Department");
 
 /**

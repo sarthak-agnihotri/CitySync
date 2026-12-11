@@ -1,10 +1,7 @@
-
 /**
- * Notification & Audit Logging Helper
- * -----------------------------------
- * Provides non-blocking helpers to dispatch user notifications (single or bulk)
- * and record immutable audit trail entries across all CitySync workflows.
- * Errors are caught and logged so side-effects never break primary API responses.
+ * @what Provides shared helpers for creating staff notifications and immutable audit logs.
+ * @why  Avoids duplicating notification and audit-trail persistence logic across controllers.
+ * @how  Exports createNotification, createBulkNotifications, and logAudit wrapping the Notification and AuditLog Mongoose models.
  */
 const Notification = require("../models/Notification");
 const AuditLog = require("../models/AuditLog");

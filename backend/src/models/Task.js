@@ -1,10 +1,8 @@
-
 /**
- * Task.js — Mongoose Schema for Actionable Project Tasks
- * Represents individual work items under a Milestone, assigned to a specific
- * municipal staff member with a deadline, priority, and status.
+ * @what Mongoose schema for field-level engineering tasks under a milestone.
+ * @why  Lets department heads assign granular site work to field officers and monitor completion.
+ * @how  References Project, Milestone, assigned officer, status, priority, and due date.
  */
-
 const mongoose = require("mongoose");
 
 const taskSchema = new mongoose.Schema(

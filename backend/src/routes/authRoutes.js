@@ -1,8 +1,7 @@
 /**
- * Authentication Routes (/api/auth)
- * ---------------------------------
- * Public endpoints for user registration and JWT-based login.
- * No authMiddleware is applied here since users do not yet have a token.
+ * @what Express router for /api/auth endpoints.
+ * @why  Exposes public staff registration and login endpoints.
+ * @how  Maps POST /register and POST /login to authController.
  */
 const express = require("express");
 const router = express.Router();

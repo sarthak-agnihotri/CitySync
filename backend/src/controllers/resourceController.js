@@ -1,9 +1,7 @@
 /**
- * Resource Controller
- *
- * Manages department-owned physical/equipment resources: creation, filtered
- * listing, detail retrieval, updates (with automatic low-inventory alerts), and
- * soft deactivation. Enforces department-scoped RBAC for officers and heads.
+ * @what Controller for managing the shared heavy-machinery inventory.
+ * @why  Maintains accurate equipment counts and availability across all city departments.
+ * @how  Provides CRUD endpoints for Resource documents with department scoping and audit logging.
  */
 const mongoose = require("mongoose");
 const Resource = require("../models/Resource");

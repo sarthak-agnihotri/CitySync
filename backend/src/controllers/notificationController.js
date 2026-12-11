@@ -1,10 +1,7 @@
-
 /**
- * Notification Controller
- *
- * Manages user-facing in-app notifications: fetching inbox items (with optional
- * unread filtering), marking individual or all notifications as read, and deleting
- * notifications. Every mutating action enforces strict ownership checks.
+ * @what Controller for fetching and marking staff notifications as read.
+ * @why  Keeps staff informed of conflict warnings and equipment/grievance updates.
+ * @how  Queries Notification documents for req.user.userId and updates isRead flags.
  */
 const Notification = require("../models/Notification");
 

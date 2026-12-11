@@ -1,10 +1,7 @@
-
 /**
- * User Controller
- *
- * Handles user administration and department staffing: assigning users to active
- * departments, listing all users, querying officers per department, and creating
- * officer or department head accounts (including the single central head).
+ * @what Controller for staff user administration.
+ * @why  Allows City Admins to create officer/department_head accounts and assign users to departments.
+ * @how  Hashes passwords with bcryptjs, validates roles/departments, and updates User documents.
  */
 const User = require("../models/User");
 const Department = require("../models/Department");

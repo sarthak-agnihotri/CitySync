@@ -1,9 +1,7 @@
-
 /**
- * Audit Log Routes (/api/audit)
- * -----------------------------
- * Exposes read-only access to system-wide audit trail logs.
- * Restricted strictly to city_admin users for compliance and oversight.
+ * @what Express router for /api/audit endpoints.
+ * @why  Restricts audit trail inspection strictly to City Administrators.
+ * @how  Applies authMiddleware and roleMiddleware('city_admin') before getAuditLogs.
  */
 const express = require("express");
 const router = express.Router();

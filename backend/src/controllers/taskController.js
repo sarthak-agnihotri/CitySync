@@ -1,10 +1,7 @@
-
 /**
- * Task Controller
- *
- * Manages milestone-level tasks assigned to department officers: creating and
- * assigning tasks (with milestone date-window validation), listing tasks per
- * milestone or per officer, updating task progress/details, and deleting tasks.
+ * @what Controller for managing field officer engineering tasks.
+ * @why  Tracks on-site execution progress under project milestones.
+ * @how  Validates task ownership/project access, updates Task status/checklists, and logs changes.
  */
 const Task = require("../models/Task");
 const Milestone = require("../models/Milestone");

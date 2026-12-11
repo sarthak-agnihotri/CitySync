@@ -1,10 +1,7 @@
-
 /**
- * Project Milestone Routes (/api/milestones)
- * ----------------------------------------
- * Tracks key project delivery checkpoints. Any authenticated user can view
- * milestones, while creation, updates, and deletion are restricted to admins
- * and department heads.
+ * @what Express router for /api/milestones endpoints.
+ * @why  Organizes HTTP routes for project milestone management.
+ * @how  Applies authMiddleware and maps CRUD routes to milestoneController.
  */
 const express = require("express");
 const router = express.Router();

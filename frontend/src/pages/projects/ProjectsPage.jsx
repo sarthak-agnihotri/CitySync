@@ -158,13 +158,16 @@ export function ProjectsPage() {
         : await ProjectsAPI.create(payload);
 
       const conflictCount = result.conflictsDetected || 0;
+      const mlRiskText = result.mlRisk?.delayRiskPercent != null
+        ? ` ML Delay Risk: ${result.mlRisk.delayRiskPercent}% (${result.mlRisk.riskLevel}).`
+        : "";
 
       showToast(
         conflictCount > 0
-          ? `${wasEditing ? "Project updated!" : "Project registered!"} ${conflictCount} potential spatial/timeline conflict(s) detected.`
+          ? `${wasEditing ? "Project updated!" : "Project registered!"} ${conflictCount} potential spatial/timeline conflict(s) detected.${mlRiskText}`
           : wasEditing
             ? "Project updated successfully."
-            : "Project registered successfully. Zero conflicts detected.",
+            : `Project registered successfully. Zero conflicts detected.${mlRiskText}`,
         conflictCount > 0 ? "warning" : "success"
       );
 
@@ -350,6 +353,19 @@ export function ProjectsPage() {
                   </td>
                   <td>
                     <StatusPill status={project.status || "proposed"} />
+                    {project.mlRisk?.delayRiskPercent != null && (
+                      <div
+                        className={`mt-1 text-[10px] font-semibold px-2 py-0.5 rounded-full inline-block ${
+                          project.mlRisk.riskLevel === "high"
+                            ? "bg-red-100 text-red-800 dark:bg-red-950/50 dark:text-red-300"
+                            : project.mlRisk.riskLevel === "medium"
+                              ? "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
+                              : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
+                        }`}
+                      >
+                        ML Risk: {project.mlRisk.delayRiskPercent}% ({project.mlRisk.riskLevel})
+                      </div>
+                    )}
                   </td>
                                     <td>
                     {/* Milestones button - all project viewers */}

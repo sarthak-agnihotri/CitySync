@@ -1,9 +1,8 @@
 /**
- * citizenAuthRoutes.js
- * Express router for citizen authentication, profile management, and password recovery.
- * Mounted at /api/citizen/auth in app.js.
+ * @what Express router for /api/citizen/auth endpoints.
+ * @why  Exposes public signup/login/OTP routes and protected profile/password routes.
+ * @how  Maps auth endpoints to citizenAuthController using citizenAuthMiddleware where required.
  */
-
 const express = require("express");
 const router = express.Router();
 const {
