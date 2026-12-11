@@ -2,13 +2,20 @@
 
 ## 1. Project Overview
 
-CitySync is a city-level inter-departmental collaboration platform designed to help government departments coordinate their work, manage information, and improve planning and implementation.
+CitySync is a unified city-level inter-departmental coordination and citizen grievance redressal platform designed to improve communication, infrastructure planning, and municipal service delivery.
 
-This backend module focuses on secure user authentication, role-based access control, department management, and assigning users to departments.
+The project consists of two integrated portals:
+
+- **CitySync Government Portal:** Helps city administrators, department heads, and field officers coordinate infrastructure projects, manage resources, detect project conflicts, and handle citizen grievances.
+- **CitySyncPublic Citizen Portal:** Allows citizens to register complaints, upload photographs, track complaint status, and monitor municipal resolution activities.
+
+The platform also incorporates Machine Learning capabilities for project delay risk prediction and automatic citizen grievance classification and priority prediction.
+
+This backend module focuses on secure user authentication, role-based access control, department management, and user-to-department assignment.
 
 ## 2. My Contribution
 
-**Module:** Authentication & Department Management
+**Module: Authentication & Department Management**
 
 My responsibilities include:
 
@@ -22,6 +29,7 @@ My responsibilities include:
 - Assigning users to departments.
 - Protecting administrative APIs from unauthorized access.
 - Connecting the application to MongoDB Atlas.
+- Supporting secure access across the municipal coordination platform.
 
 ## 3. Technologies Used
 
@@ -35,6 +43,7 @@ My responsibilities include:
 | jsonwebtoken | JWT authentication |
 | dotenv | Environment variable management |
 | cors | Cross-origin request support |
+| React.js | Frontend integration |
 
 ## 4. Project Structure
 
@@ -46,17 +55,20 @@ backend/
 │   ├── controllers/
 │   │   ├── authController.js
 │   │   ├── departmentController.js
-│   │   └── userController.js
+│   │   ├── userController.js
+│   │   └── projectController.js
 │   ├── middleware/
 │   │   ├── authMiddleware.js
 │   │   └── roleMiddleware.js
 │   ├── models/
 │   │   ├── User.js
-│   │   └── Department.js
+│   │   ├── Department.js
+│   │   └── Project.js
 │   ├── routes/
 │   │   ├── authRoutes.js
 │   │   ├── departmentRoutes.js
-│   │   └── userRoutes.js
+│   │   ├── userRoutes.js
+│   │   └── projectRoutes.js
 │   └── app.js
 ├── .env
 ├── package.json
@@ -65,42 +77,55 @@ backend/
 └── README.md
 ```
 
+The complete CitySync repository also contains the frontend, citizen portal, ML service, and other backend modules.
+
 ## 5. Installation and Setup
 
 ### Prerequisites
 
-- Node.js and npm
-- MongoDB Atlas account or a MongoDB instance
+- Node.js 18 or higher
+- npm
+- MongoDB Atlas account or MongoDB instance
+- Git
 - Postman or another API testing tool
 
-### Step 1: Navigate to the backend folder
+### Step 1: Clone the Repository
+
+```bash
+git clone https://github.com/sarthak-agnihotri/CitySync.git
+cd CitySync
+```
+
+### Step 2: Navigate to the Backend
 
 ```bash
 cd backend
 ```
 
-### Step 2: Install dependencies
+### Step 3: Install Dependencies
 
 ```bash
 npm install
 ```
 
-### Step 3: Configure environment variables
+### Step 4: Configure Environment Variables
 
-Create a `.env` file inside the `backend` directory.
+Create a `.env` file inside the backend directory.
 
 ```env
 PORT=5000
 MONGO_URI=your_mongodb_connection_string
 JWT_SECRET=your_secure_random_secret
-JWT_EXPIRES_IN=1d
+JWT_EXPIRES_IN=7d
 ```
 
-Replace the placeholder values with your own configuration. Never commit real database credentials or JWT secrets to GitHub.
+Replace the placeholder values with your actual configuration.
 
-### Step 4: Start the backend server
+Never upload real database credentials or JWT secrets to GitHub.
 
-For development:
+### Step 5: Start the Backend Server
+
+Development mode:
 
 ```bash
 npm run dev
@@ -112,33 +137,33 @@ Alternatively:
 npm start
 ```
 
-The server uses port `5000` by default, unless another port is configured.
+The backend runs on:
 
-### Step 5: Check server health
+```text
+http://127.0.0.1:5000
+```
+
+### Step 6: Check Server Health
 
 ```http
-GET http://localhost:5000/api/health
+GET http://127.0.0.1:5000/api/health
 ```
 
-Expected response:
-
-```json
-{
-  "message": "CitySync backend is running"
-}
-```
+This endpoint verifies that the backend is running.
 
 ## 6. User Roles and Permissions
 
-CitySync supports three user roles:
+CitySync supports three main municipal staff roles.
 
 | Role | Permissions |
 |---|---|
-| `city_admin` | Manage departments, view users, and assign users to departments |
-| `department_head` | Recognized role for department-level access control |
-| `officer` | Register, log in, and access permitted authenticated endpoints |
+| `city_admin` | Manage departments, users, department assignments, and administrative operations |
+| `department_head` | Manage department-level activities and permitted departmental operations |
+| `officer` | Access assigned projects, tasks, and permitted operational features |
 
-New registrations receive the `officer` role by default. Administrative privileges should be assigned only through a trusted administrative process.
+New registrations receive the `officer` role by default.
+
+Administrative roles and privileges are controlled through authorized administrative processes.
 
 ## 7. Authentication APIs
 
@@ -152,7 +177,7 @@ http://localhost:5000/api/auth
 
 **Endpoint:** `POST /api/auth/register`
 
-Request body:
+Example request:
 
 ```json
 {
@@ -163,17 +188,18 @@ Request body:
 ```
 
 Features:
+
 - Validates required fields.
-- Checks for duplicate email addresses.
+- Checks duplicate email addresses.
 - Requires a password of at least eight characters.
-- Hashes the password before saving it.
-- Assigns the default `officer` role.
+- Hashes passwords using bcryptjs.
+- Assigns the default officer role.
 
 ### 7.2 Login
 
 **Endpoint:** `POST /api/auth/login`
 
-Request body:
+Example request:
 
 ```json
 {
@@ -182,9 +208,7 @@ Request body:
 }
 ```
 
-On successful login, the API returns a JWT token and safe user details.
-
-Use the returned token when accessing protected endpoints.
+On successful authentication, the API returns a JWT token and safe user details.
 
 ### 7.3 Get Current Authenticated User
 
@@ -196,7 +220,7 @@ Header:
 Authorization: Bearer YOUR_JWT_TOKEN
 ```
 
-Returns the authenticated user's details if the token is valid and the account still exists.
+Returns the authenticated user's information after token verification.
 
 ## 8. Department Management APIs
 
@@ -211,21 +235,16 @@ All department endpoints require authentication.
 | Method | Endpoint | Permission | Purpose |
 |---|---|---|---|
 | GET | `/api/departments` | Authenticated user | List active departments |
+| GET | `/api/departments/:id` | Authenticated user | View department details |
 | POST | `/api/departments` | City Admin | Create a department |
 | PUT | `/api/departments/:id` | City Admin | Update department details |
 | PATCH | `/api/departments/:id/deactivate` | City Admin | Deactivate a department |
 
 ### 8.1 Create a Department
 
-**Request:** `POST /api/departments`
+**Endpoint:** `POST /api/departments`
 
-Header:
-
-```http
-Authorization: Bearer YOUR_CITY_ADMIN_TOKEN
-```
-
-Example body:
+Example:
 
 ```json
 {
@@ -237,34 +256,25 @@ Example body:
 }
 ```
 
-The department name and code must be unique.
+Department names and codes must follow the backend validation rules.
 
 ### 8.2 Get Departments
 
-**Request:** `GET /api/departments`
+**Endpoint:** `GET /api/departments`
 
-Returns the active departments sorted by name.
+Returns active departments.
 
 ### 8.3 Update a Department
 
-**Request:** `PUT /api/departments/DEPARTMENT_ID`
+**Endpoint:** `PUT /api/departments/:id`
 
-Example body:
-
-```json
-{
-  "description": "Manages road construction and maintenance",
-  "location": "Central City Office"
-}
-```
-
-Only the supported department fields can be updated.
+Allows authorized administrators to update supported department details.
 
 ### 8.4 Deactivate a Department
 
-**Request:** `PATCH /api/departments/DEPARTMENT_ID/deactivate`
+**Endpoint:** `PATCH /api/departments/:id/deactivate`
 
-The department is marked inactive instead of being permanently deleted.
+Departments are deactivated rather than permanently deleted.
 
 ## 9. User Management APIs
 
@@ -274,32 +284,46 @@ Base URL:
 http://localhost:5000/api/users
 ```
 
-These endpoints require authentication and City Admin authorization.
+These operations require authentication and appropriate administrative permissions.
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/api/users` | Retrieve registered users |
-| PATCH | `/api/users/:userId/department` | Assign or update a user's department |
+| Method | Endpoint | Permission | Purpose |
+|---|---|---|---|
+| GET | `/api/users` | City Admin | Retrieve registered users |
+| GET | `/api/users/department/:departmentId/officers` | City Admin, Department Head | View department officers |
+| POST | `/api/users/officers` | City Admin | Create an officer account |
+| POST | `/api/users/department-head` | City Admin | Create a department head account |
+| PATCH | `/api/users/:userId` | City Admin | Update user details |
+| PATCH | `/api/users/:userId/department` | City Admin | Assign or change department |
 
 ### 9.1 Get All Users
 
-**Request:** `GET /api/users`
+**Endpoint:** `GET /api/users`
 
-Returns the user list, including safe user information and populated department details.
+Returns registered users with safe user information and department details.
 
-Passwords are excluded from the response.
+### 9.2 Create an Officer
 
-### 9.2 Assign a Department to a User
+**Endpoint:** `POST /api/users/officers`
 
-**Request:** `PATCH /api/users/USER_ID/department`
+Allows City Admin to create a field officer account.
 
-Header:
+### 9.3 Create a Department Head
 
-```http
-Authorization: Bearer YOUR_CITY_ADMIN_TOKEN
-```
+**Endpoint:** `POST /api/users/department-head`
 
-Example request body:
+Allows City Admin to create a department head account.
+
+### 9.4 Update User Details
+
+**Endpoint:** `PATCH /api/users/:userId`
+
+Allows City Admin to update supported user information.
+
+### 9.5 Assign Department to User
+
+**Endpoint:** `PATCH /api/users/:userId/department`
+
+Example request:
 
 ```json
 {
@@ -307,92 +331,146 @@ Example request body:
 }
 ```
 
-Use the actual MongoDB department ID in place of `DEPARTMENT_ID`.
-
-This operation associates the selected user with the specified department, subject to the controller's validation rules.
+The operation updates the user's department association according to backend validation rules.
 
 ## 10. Authentication and Authorization Flow
 
-1. A user registers with their name, email, and password.
-2. The backend validates the input and hashes the password.
-3. During login, the backend compares the supplied password with the stored hash.
-4. On successful login, the backend generates a JWT token.
-5. The client sends the token in the `Authorization` header.
-6. Authentication middleware verifies the token and retrieves the current user.
-7. Role middleware checks whether the user is allowed to perform the requested operation.
-8. The controller processes the request and returns the appropriate response.
+1. A user registers using their name, email, and password.
+2. The backend validates the submitted information.
+3. The password is hashed using bcryptjs before storage.
+4. During login, the backend verifies the supplied password.
+5. If credentials are correct, the backend generates a JWT token.
+6. The frontend stores and sends the token with protected API requests.
+7. JWT authentication middleware verifies the token.
+8. Role middleware checks the user's permissions.
+9. The controller performs the requested operation.
+10. The backend returns the appropriate response.
 
 ## 11. Security Features
 
-- Password hashing with bcryptjs.
+- Password hashing using bcryptjs.
 - JWT-based authentication.
 - Role-based access control.
-- Password exclusion from normal user queries.
-- Protected department and user management endpoints.
-- Validation of required fields and duplicate department names or codes.
+- Protected administrative APIs.
+- Password exclusion from normal user responses.
+- Input validation.
+- Duplicate account and department checks.
 - Environment variables for sensitive configuration.
-- Soft deactivation of departments instead of permanent deletion.
+- Soft deactivation of departments.
+- Authorization checks for administrative operations.
 
-## 12. API Testing
+## 12. Integration with Other CitySync Modules
 
-Use Postman or a similar REST API client.
+The authentication and department management module supports the overall CitySync ecosystem.
+
+### Government Portal
+
+The authenticated municipal staff can access permitted features such as:
+
+- Project management.
+- Infrastructure conflict detection.
+- Resource and equipment sharing.
+- Milestone and task management.
+- Citizen grievance management.
+- Notifications and audit logs.
+
+### Citizen Portal — CitySyncPublic
+
+The citizen portal operates as a separate application with its own citizen authentication workflow.
+
+Citizen grievances are shared with the municipal Government Portal through the common database.
+
+### Machine Learning Integration
+
+CitySync also includes two ML-powered workflows:
+
+**1. Project Delay Risk Prediction**
+
+- Uses project information to predict potential delays.
+- Integrates a Python ML service with the Government Backend.
+- Saves predicted delay risk in the project record.
+- Displays the ML risk percentage in the Government Portal.
+
+**2. Citizen Grievance Classification**
+
+- Analyzes complaint titles and descriptions.
+- Predicts complaint categories and priority.
+- Automatically routes complaints to relevant departments.
+- Stores ML prediction details and confidence scores.
+- Uses fallback values when the ML service is unavailable.
+
+These ML capabilities are separate modules integrated into the overall CitySync platform.
+
+## 13. API Testing
 
 Recommended testing sequence:
 
 1. Register a new user.
-2. Log in and save the returned JWT token.
-3. Call `/api/auth/me` with the token.
-4. Test department listing as an authenticated user.
-5. Test department creation and updates with a City Admin token.
-6. Verify that an ordinary officer receives `403 Forbidden` when attempting an admin-only operation.
-7. Test user listing and department assignment with a City Admin token.
-8. Verify invalid tokens and invalid input are handled correctly.
+2. Log in and save the JWT token.
+3. Access `/api/auth/me`.
+4. Retrieve the department list.
+5. Create a department using a City Admin account.
+6. Update department information.
+7. Create an officer account.
+8. Create a department head account.
+9. Assign users to departments.
+10. Verify that unauthorized users cannot access administrative endpoints.
 
-Typical status codes include:
+Typical HTTP response codes:
 
 | Status | Meaning |
 |---|---|
 | 200 | Request successful |
 | 201 | Resource created |
-| 400 | Invalid request or validation error |
-| 401 | Authentication required or token invalid |
+| 400 | Invalid request |
+| 401 | Authentication required |
 | 403 | Insufficient permissions |
 | 404 | Resource not found |
-| 500 | Unexpected server error |
+| 500 | Server error |
 
-Exact status codes and response messages may vary by endpoint.
+## 14. Troubleshooting
 
-## 13. Troubleshooting
+**MongoDB Connection Error**
 
-**MongoDB connection error**
-- Verify `MONGO_URI` in `.env`.
-- Check MongoDB Atlas network access and database credentials.
-- Ensure the connection string is correctly formatted.
+- Verify `MONGO_URI`.
+- Check Atlas network access.
+- Verify database credentials.
 
 **401 Unauthorized**
-- Check that the token is valid and not expired.
-- Send it as `Authorization: Bearer YOUR_JWT_TOKEN`.
+
+- Check the JWT token.
+- Ensure the token is included in the Authorization header.
 
 **403 Forbidden**
-- Confirm that the logged-in account has the required role.
 
-**Port already in use**
-- Stop the other process using the port or configure a different `PORT`.
+- Verify the account's role and permissions.
 
-**Missing environment variables**
-- Confirm that `backend/.env` exists locally and contains the required values.
+**Port Already in Use**
 
-## 14. Future Improvements
+- Stop the conflicting process or configure another port.
 
-- Email verification and password reset.
-- More granular department-head permissions.
+**Environment Variables Missing**
+
+- Verify that the `.env` file exists in the backend directory.
+
+## 15. Future Improvements
+
+- Email verification.
+- Password recovery improvements.
+- More granular role permissions.
 - Pagination and search for users and departments.
-- Automated API tests.
-- API documentation using Swagger/OpenAPI.
-- Audit logs for administrative operations.
+- Automated API testing.
+- Swagger/OpenAPI documentation.
+- Enhanced administrative audit logging.
 
-## 15. Summary
+## 16. Summary
 
-This module provides the core backend functionality for CitySync user authentication, role-based access control, department administration, and user-to-department assignment.
+The Authentication & Department Management module provides the security foundation for CitySync.
 
-It is designed to support secure collaboration between city departments and provide a foundation for further CitySync platform development.
+It enables secure registration, login, JWT authentication, role-based authorization, department administration, and user-to-department assignment.
+
+Together with the project coordination platform, citizen grievance portal, GIS integration, and ML prediction services, CitySync provides a unified digital ecosystem for smarter municipal governance.
+
+**GitHub Repository:** https://github.com/sarthak-agnihotri/CitySync
+
+**CitySync — One Platform. One City. No More Digging in the Dark.**
