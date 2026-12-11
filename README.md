@@ -258,9 +258,43 @@ $$d = R \cdot c \quad (\text{where Earth's mean radius } R = 6,371,000\text{ met
 * **Automated Notifications:** Instant in-app inbox (`NotificationsPage.jsx`) for spatial conflict warnings, resource requisitions/approvals, and grievance assignments, supporting single-read, mark-all-read (`PATCH /api/notifications/read-all`), and deletion.
 * **Immutable Audit Trail:** Tamper-evident history log (`AuditPage.jsx`) filterable by action type, target entity (`targetType`), department, and date range, restricted strictly to `city_admin`.
 
-### 9. Machine Learning Delay & Risk Prediction (Planned)
-* **Roadmap Item:** Predictive delay modeling (evaluating planned duration, budget size, contractor tier, monsoon risk coefficients, and historical department efficiency) is designed as a future Python microservice (`ml-service`) on the project roadmap and is not yet active in the current build.
 
+### 9. Machine Learning Prediction & Smart Routing
+
+CitySync now includes an active Python-based Machine Learning service that supports both municipal project planning and citizen grievance management.
+
+**A. Project Delay Risk Prediction**
+- Uses a trained Random Forest model (`project_delay_rf.joblib`) to estimate the risk of a project being delayed.
+- Considers project information such as category, zone, priority, planned dates, estimated budget, and whether an active conflict exists.
+- Returns a delay probability, delay-risk percentage, and risk level (`low`, `medium`, or `high`).
+- Predictions are automatically requested when a project is created or updated.
+- The staff portal displays the ML risk result when a prediction is available.
+
+**B. Citizen Grievance Smart Classification**
+- Uses trained NLP models to analyse the citizen's complaint title and description.
+- Predicts the complaint category and priority.
+- Recommends the appropriate municipal department.
+- Returns category and priority confidence scores.
+- Helps route complaints to the relevant department during grievance registration.
+
+**C. Python ML API**
+- Implemented as a separate Python HTTP service in the `ml/` directory.
+- Runs on `http://127.0.0.1:5002`.
+- `GET /health` checks service availability and loaded models.
+- `POST /predict/project-delay` predicts project delay risk.
+- `POST /predict/grievance` classifies citizen complaints.
+- Node.js backends communicate with this service through dedicated ML client utilities.
+- Core portal workflows can continue even if the ML service is unavailable; predictions may then be omitted.
+
+**D. Model Files**
+- `project_delay_rf.joblib` — Project delay prediction.
+- `grievance_category_nlp.joblib` — Grievance category classification.
+- `grievance_priority_nlp.joblib` — Grievance priority classification.
+
+**E. Running the ML Service**
+- Python dependencies are listed in `ml/requirements.txt`.
+- A Python virtual environment is used to keep ML dependencies separate.
+- The root-level `start-all.ps1` launcher starts all five services: ML API, staff backend, staff frontend, citizen backend, and citizen frontend.
 ---
 
 ## 📢 Core Platform 2: CitySyncPublic — Citizen Grievance Portal
