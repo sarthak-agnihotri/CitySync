@@ -345,6 +345,7 @@ const updateProject = async (req, res) => {
       });
     }
 
+
     await project.save();
 
     // Re-evaluate spatial/temporal conflicts only when relevant fields were modified
@@ -352,6 +353,35 @@ const updateProject = async (req, res) => {
     if (datesOrLocationChanged) {
       newConflicts = await detectAndRecordConflicts(project);
     }
+
+    // Check whether this project has any active conflicts
+    const activeConflict = await Conflict.findOne({
+      $or: [
+        { projectA: project._id },
+        { projectB: project._id }
+      ],
+      status: { $in: ["detected", "under_review"] }
+    });
+
+    // Recalculate project delay risk using the Python ML service
+    const mlRisk = await predictProjectDelay(
+      project,
+      Boolean(activeConflict)
+    );
+
+    // Save the latest ML prediction
+    if (mlRisk) {
+      project.mlRisk = {
+        delayed: mlRisk.delayed,
+        delayProbability: mlRisk.delayProbability,
+        delayRiskPercent: mlRisk.delayRiskPercent,
+        riskLevel: mlRisk.riskLevel,
+        evaluatedAt: new Date()
+      };
+
+      await project.save();
+    }
+
 
     await logAudit({
       action: "PROJECT_UPDATED",
@@ -368,7 +398,8 @@ const updateProject = async (req, res) => {
     return res.json({
       message: "Project updated successfully",
       project,
-      conflicts: newConflicts
+      conflicts: newConflicts,
+      mlRisk
     });
   } catch (error) {
     console.error("updateProject error:", error.message);
