@@ -110,6 +110,22 @@ export const GrievanceAPI = {
     })
 };
 
+export const isOwnGrievance = (grievance, user) => {
+  if (!grievance || !user) return false;
+  const userId = user.id || user._id;
+  if (userId && grievance.citizen && String(grievance.citizen) === String(userId)) {
+    return true;
+  }
+  if (
+    user.email &&
+    grievance.citizenEmail &&
+    grievance.citizenEmail.toLowerCase() === user.email.toLowerCase()
+  ) {
+    return true;
+  }
+  return false;
+};
+
 export const NotificationAPI = {
   list: () => apiFetch("/grievances/notifications"),
   markAsRead: (id) =>

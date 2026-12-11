@@ -16,7 +16,7 @@ import {
   AlertTriangle,
   UserCheck
 } from "lucide-react";
-import { GrievanceAPI } from "../api/client";
+import { GrievanceAPI, isOwnGrievance } from "../api/client";
 import { useLanguage } from "../context/LanguageContext";
 import { useCitizenAuth } from "../context/CitizenAuthContext";
 import { useToast } from "../context/ToastContext";
@@ -94,7 +94,7 @@ export function TrackStatusPage() {
   };
 
   const handleUpvote = async () => {
-    if (!grievance) return;
+    if (!grievance || isOwnGrievance(grievance, user)) return;
     setUpvoting(true);
     try {
       const res = await GrievanceAPI.upvote(grievance.ticketId);
@@ -105,8 +105,8 @@ export function TrackStatusPage() {
           : (isHindi ? "समर्थन दर्ज किया गया (+1)" : "Upvote recorded! Priority escalated."),
         res.alreadyUpvoted ? "info" : "success"
       );
-    } catch {
-      addToast(isHindi ? "समर्थन दर्ज करने में विफल" : "Failed to record upvote", "error");
+    } catch (err) {
+      addToast(err.message || (isHindi ? "समर्थन दर्ज करने में विफल" : "Failed to record upvote"), "error");
     } finally {
       setUpvoting(false);
     }
@@ -247,17 +247,24 @@ export function TrackStatusPage() {
               </div>
 
               <div className="flex items-center gap-2">
-                {/* Upvote Button */}
-                <button
-                  type="button"
-                  onClick={handleUpvote}
-                  disabled={upvoting}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 transition-colors cursor-pointer"
-                  title="I am also facing this problem (+1)"
-                >
-                  <ThumbsUp className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <span>Me Too ({grievance.upvotes || 0})</span>
-                </button>
+                {/* Upvote Button (hidden for the citizen who filed the complaint) */}
+                {isOwnGrievance(grievance, user) ? (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-secondary)] text-[var(--text-secondary)] text-xs font-semibold">
+                    <ThumbsUp className="w-3.5 h-3.5" />
+                    <span>{grievance.upvotes || 0} {isHindi ? "समर्थन" : "Upvotes"}</span>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleUpvote}
+                    disabled={upvoting}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 transition-colors cursor-pointer"
+                    title="I am also facing this problem (+1)"
+                  >
+                    <ThumbsUp className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <span>Me Too ({grievance.upvotes || 0})</span>
+                  </button>
+                )}
 
                 <span
                   className={`text-xs uppercase font-extrabold px-3 py-1 rounded-full border ${

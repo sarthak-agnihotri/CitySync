@@ -14,12 +14,12 @@ import {
   Map as MapIcon,
   ThumbsUp
 } from "lucide-react";
-import { GrievanceAPI } from "../api/client";
+import { GrievanceAPI, isOwnGrievance } from "../api/client";
 import { useLanguage } from "../context/LanguageContext";
 import { useCitizenAuth } from "../context/CitizenAuthContext";
 
 export function LandingPage() {
-  const { t } = useLanguage();
+  const { t, isHindi } = useLanguage();
   const { user, citizen, isAuthenticated } = useCitizenAuth();
   const [stats, setStats] = useState({
     totalReported: 3,
@@ -50,8 +50,13 @@ export function LandingPage() {
   const handleUpvote = async (ticketId, e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!isAuthenticated && !user && !citizen) {
+    const activeUser = user || citizen;
+    if (!isAuthenticated && !activeUser) {
       navigate("/login?redirect=/");
+      return;
+    }
+    const targetItem = recent.find((item) => item.ticketId === ticketId);
+    if (isOwnGrievance(targetItem, activeUser)) {
       return;
     }
     setUpvoting((prev) => ({ ...prev, [ticketId]: true }));
@@ -330,17 +335,27 @@ export function LandingPage() {
                   </div>
                   
                   <div className="flex items-center justify-between pt-1">
-                    <button
-                      type="button"
-                      onClick={(e) => handleUpvote(item.ticketId, e)}
-                      disabled={upvoting[item.ticketId]}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-1 rounded border border-emerald-200 dark:border-emerald-800/60 transition-colors"
-                      title="I am also facing this issue"
-                    >
-                      <ThumbsUp className="w-3 h-3" />
-                      <span>+1 Facing This</span>
-                      <span className="font-bold ml-0.5">({item.upvotes || 0})</span>
-                    </button>
+                    {isOwnGrievance(item, user || citizen) ? (
+                      <span
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)]"
+                        title={isHindi ? "आप अपनी स्वयं की शिकायत का समर्थन नहीं कर सकते" : "You filed this complaint"}
+                      >
+                        <ThumbsUp className="w-3 h-3" />
+                        <span>{item.upvotes || 0} {isHindi ? "समर्थन" : "Upvotes"}</span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={(e) => handleUpvote(item.ticketId, e)}
+                        disabled={upvoting[item.ticketId]}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-1 rounded border border-emerald-200 dark:border-emerald-800/60 transition-colors"
+                        title="I am also facing this issue"
+                      >
+                        <ThumbsUp className="w-3 h-3" />
+                        <span>+1 Facing This</span>
+                        <span className="font-bold ml-0.5">({item.upvotes || 0})</span>
+                      </button>
+                    )}
                     
                     <Link
                       to={`/track?ticket=${item.ticketId}`}

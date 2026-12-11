@@ -415,6 +415,19 @@ const upvoteGrievance = async (req, res) => {
       return res.status(404).json({ message: "Grievance ticket not found" });
     }
 
+    const isCreator =
+      req.user &&
+      ((grievance.citizen && String(grievance.citizen) === String(req.user._id)) ||
+        (req.user.email &&
+          grievance.citizenEmail &&
+          grievance.citizenEmail.toLowerCase() === req.user.email.toLowerCase()));
+
+    if (isCreator) {
+      return res.status(403).json({
+        message: "You cannot upvote a grievance you filed"
+      });
+    }
+
     if (grievance.upvoters && grievance.upvoters.includes(voterId)) {
       return res.json({
         message: "You have already upvoted this grievance",
@@ -450,7 +463,7 @@ const upvoteGrievance = async (req, res) => {
 const getMapGrievances = async (req, res) => {
   try {
     const grievances = await Grievance.find({})
-      .select("ticketId title category status zone landmark coordinates upvotes createdAt images assignedDepartment")
+      .select("ticketId title category status zone landmark coordinates upvotes createdAt images assignedDepartment citizen")
       .sort({ createdAt: -1 })
       .limit(100);
 
@@ -474,6 +487,7 @@ const getMapGrievances = async (req, res) => {
         zone: g.zone,
         landmark: g.landmark,
         assignedDepartment: g.assignedDepartment,
+        citizen: g.citizen || null,
         upvotes: g.upvotes || 0,
         createdAt: g.createdAt,
         images: g.images,

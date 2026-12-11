@@ -14,8 +14,9 @@ import {
   ArrowRight,
   ExternalLink
 } from "lucide-react";
-import { GrievanceAPI } from "../api/client";
+import { GrievanceAPI, isOwnGrievance } from "../api/client";
 import { useLanguage } from "../context/LanguageContext";
+import { useCitizenAuth } from "../context/CitizenAuthContext";
 import { useToast } from "../context/ToastContext";
 
 // Fix icons in Vite
@@ -70,6 +71,7 @@ export function CivicMapPage() {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const { t, isHindi } = useLanguage();
+  const { user } = useCitizenAuth();
   const { addToast } = useToast();
 
   useEffect(() => {
@@ -82,6 +84,14 @@ export function CivicMapPage() {
   }, []);
 
   const handleUpvote = async (ticketId) => {
+    const targetItem = grievances.find((g) => g.ticketId === ticketId);
+    if (isOwnGrievance(targetItem, user)) {
+      addToast(
+        isHindi ? "आप अपनी स्वयं की शिकायत का समर्थन नहीं कर सकते" : "You cannot upvote a complaint you filed",
+        "info"
+      );
+      return;
+    }
     try {
       const res = await GrievanceAPI.upvote(ticketId);
       addToast(
@@ -93,8 +103,8 @@ export function CivicMapPage() {
       setGrievances((prev) =>
         prev.map((g) => (g.ticketId === ticketId ? { ...g, upvotes: res.upvotes } : g))
       );
-    } catch {
-      addToast(isHindi ? "समर्थन दर्ज करने में विफल" : "Failed to upvote", "error");
+    } catch (err) {
+      addToast(err.message || (isHindi ? "समर्थन दर्ज करने में विफल" : "Failed to upvote"), "error");
     }
   };
 
@@ -274,15 +284,22 @@ export function CivicMapPage() {
                     )}
 
                     <div className="flex items-center justify-between pt-1 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleUpvote(item.ticketId)}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 text-[10px] font-semibold cursor-pointer"
-                        title="I am also facing this problem (+1)"
-                      >
-                        <ThumbsUp className="w-3 h-3 text-emerald-600" />
-                        <span>Me Too ({item.upvotes || 0})</span>
-                      </button>
+                      {isOwnGrievance(item, user) ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500">
+                          <ThumbsUp className="w-3 h-3" />
+                          <span>{item.upvotes || 0} {isHindi ? "समर्थन" : "Upvotes"}</span>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleUpvote(item.ticketId)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 text-[10px] font-semibold cursor-pointer"
+                          title="I am also facing this problem (+1)"
+                        >
+                          <ThumbsUp className="w-3 h-3 text-emerald-600" />
+                          <span>Me Too ({item.upvotes || 0})</span>
+                        </button>
+                      )}
 
                       <Link
                         to={`/track?ticket=${encodeURIComponent(item.ticketId)}`}
