@@ -2,8 +2,11 @@ import React from "react";
 import { ShieldCheck, PhoneCall, Globe } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 
+import { INDIAN_OFFICIAL_LANGUAGES } from "../../i18n/indianLanguages";
+
 export function GovernmentHeaderStrip() {
   const { language, setLanguage, fontScale, setFontScale, t } = useLanguage();
+  const isOtherLanguage = language !== "en" && language !== "hi";
 
   return (
     <div className="gov-strip py-1 px-4 sm:px-6 lg:px-8 border-b">
@@ -52,6 +55,32 @@ export function GovernmentHeaderStrip() {
             >
               हिन्दी
             </button>
+            <select
+              aria-label="Other Indian official languages"
+              title="Select other official Indian language"
+              value={isOtherLanguage ? language : ""}
+              onChange={(e) => {
+                if (e.target.value) setLanguage(e.target.value);
+              }}
+              className={`ml-1 cursor-pointer rounded px-1.5 py-0.5 text-[11px] leading-tight border transition-colors focus:outline-none focus:ring-1 focus:ring-emerald-300 max-w-[115px] ${
+                isOtherLanguage
+                  ? "bg-emerald-800 text-white border-emerald-400/60 font-semibold"
+                  : "bg-emerald-950/60 text-neutral-100 border-emerald-600/50 hover:border-emerald-400/60"
+              }`}
+            >
+              <option value="" className="bg-emerald-950 text-neutral-200">
+                {language === "hi" ? "अन्य भाषाएँ" : "Other Languages"}
+              </option>
+              {INDIAN_OFFICIAL_LANGUAGES.map((lang) => (
+                <option
+                  key={lang.code}
+                  value={lang.code}
+                  className="bg-emerald-950 text-white"
+                >
+                  {lang.nativeName} ({lang.name})
+                </option>
+              ))}
+            </select>
           </div>
 
           <div
