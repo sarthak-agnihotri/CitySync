@@ -28,7 +28,7 @@ const CITIZEN_PORTAL_URL = "http://127.0.0.1:5174";
 
 export function LandingPage() {
   const { isAuthenticated, user } = useAuth();
-  const { t } = useLanguage();
+  const { t, isHindi } = useLanguage();
   const navigate = useNavigate();
 
   // Real backend statistics state
@@ -92,83 +92,121 @@ export function LandingPage() {
 
       <main className="flex-1">
         {/* 3. Hero Section */}
-        <section className="relative overflow-hidden py-16 sm:py-24 border-b border-[var(--border-subtle)] bg-gradient-to-b from-[var(--bg-surface)] to-[var(--bg-page)]">
+        <section className="relative overflow-hidden py-14 sm:py-20 border-b border-[var(--border-subtle)] bg-gradient-to-b from-[var(--bg-surface)] to-[var(--bg-page)]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="max-w-3xl">
-              {/* Badge */}
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 mb-6">
-                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{t("hero.badge")}</span>
-              </div>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10 items-center">
+              <div className="lg:col-span-6">
+                {/* Badge */}
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 mb-6">
+                  <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{t("hero.badge")}</span>
+                </div>
 
-              {/* Title */}
-              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
-                {t("hero.titleLine1")}
-                <span className="block text-emerald-700 dark:text-emerald-400 font-serif font-bold italic mt-1">
-                  {t("hero.titleLine2")}
-                </span>
-              </h1>
+                {/* Title */}
+                <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
+                  {t("hero.titleLine1")}
+                  <span className="block text-emerald-700 dark:text-emerald-400 font-serif font-bold italic mt-1">
+                    {t("hero.titleLine2")}
+                  </span>
+                </h1>
 
-              {/* Subtitle */}
-              <p className="mt-5 text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed">
-                {t("hero.subtitle")}
-              </p>
+                {/* Subtitle */}
+                <p className="mt-5 text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed">
+                  {t("hero.subtitle")}
+                </p>
 
-              {/* Action Buttons */}
-              <div className="mt-8 flex flex-wrap items-center gap-4">
-                {isAuthenticated ? (
-                  <button
-                    onClick={() => navigate("/dashboard")}
-                    className="btn btn-primary text-sm py-2.5 px-5 shadow-sm"
-                  >
-                    <span>{t("hero.openPortal")}</span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                ) : (
-                  <>
-                    <Link
-                      to="/login"
+                {/* Action Buttons */}
+                <div className="mt-8 flex flex-wrap items-center gap-4">
+                  {isAuthenticated ? (
+                    <button
+                      onClick={() => navigate("/dashboard")}
                       className="btn btn-primary text-sm py-2.5 px-5 shadow-sm"
                     >
-                      <span>{t("hero.portalSignIn")}</span>
+                      <span>{t("hero.openPortal")}</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                    </Link>
-                    <Link
-                      to="/register"
-                      className="btn btn-secondary text-sm py-2.5 px-5"
-                    >
-                      <span>{t("hero.registerAccount")}</span>
-                    </Link>
-                  </>
-                )}
+                    </button>
+                  ) : (
+                    <>
+                      <Link
+                        to="/login"
+                        className="btn btn-primary text-sm py-2.5 px-5 shadow-sm"
+                      >
+                        <span>{t("hero.portalSignIn")}</span>
+                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      </Link>
+                      <Link
+                        to="/register"
+                        className="btn btn-secondary text-sm py-2.5 px-5"
+                      >
+                        <span>{t("hero.registerAccount")}</span>
+                      </Link>
+                    </>
+                  )}
 
-                <a
-                  href="#services"
-                  className="btn btn-ghost text-sm py-2.5 px-4 text-[var(--text-secondary)]"
-                >
-                  {t("hero.exploreServices")}
-                </a>
+                  <a
+                    href="#services"
+                    className="btn btn-ghost text-sm py-2.5 px-4 text-[var(--text-secondary)]"
+                  >
+                    {t("hero.exploreServices")}
+                  </a>
 
-                {/* Citizen Direct Complaint CTA */}
-                <a
-                  href={CITIZEN_PORTAL_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-secondary text-sm py-2.5 px-4 text-emerald-800 dark:text-emerald-300 border-emerald-600/40 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 shadow-xs flex items-center gap-2 font-bold"
-                  title="Direct link to Citizen Complaint Portal"
-                >
-                  <Camera className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>{t("hero.citizenCTA")}</span>
-                  <ExternalLink className="w-3.5 h-3.5 opacity-70" />
-                </a>
+                  {/* Citizen Direct Complaint CTA */}
+                  <a
+                    href={CITIZEN_PORTAL_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-secondary text-sm py-2.5 px-4 text-emerald-800 dark:text-emerald-300 border-emerald-600/40 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 shadow-xs flex items-center gap-2 font-bold"
+                    title="Direct link to Citizen Complaint Portal"
+                  >
+                    <Camera className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <span>{t("hero.citizenCTA")}</span>
+                    <ExternalLink className="w-3.5 h-3.5 opacity-70" />
+                  </a>
+                </div>
+
+                {/* Notice */}
+                <div className="mt-8 pt-6 border-t border-[var(--border-subtle)] flex items-center gap-3 text-xs text-[var(--text-muted)]">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>
+                    {t("hero.notice")}
+                  </span>
+                </div>
               </div>
 
-              {/* Notice */}
-              <div className="mt-8 pt-6 border-t border-[var(--border-subtle)] flex items-center gap-3 text-xs text-[var(--text-muted)]">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>
-                  {t("hero.notice")}
-                </span>
+              {/* Right Visual Card */}
+              <div className="lg:col-span-6">
+                <div className="relative">
+                  <div
+                    className="absolute -inset-2 rounded-xl bg-gradient-to-tr from-emerald-600/20 via-emerald-500/10 to-amber-500/15 blur-xl pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <div className="relative rounded-xl overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xl">
+                    <div className="aspect-[16/9] w-full overflow-hidden">
+                      <img
+                        src="/Screenshot%202026-12-11%20104646.png"
+                        alt={
+                          isHindi
+                            ? "शहरी उपयोगिता पाइपलाइन और सड़क समन्वय कार्य"
+                            : "Coordinated municipal utility trenching and road infrastructure work"
+                        }
+                        className="w-full h-full object-cover object-center transition-transform duration-500 hover:scale-[1.02]"
+                      />
+                    </div>
+                    <div className="px-4 py-3 bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                        <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                          {isHindi
+                            ? "समन्वित उपयोगिता और सड़क निर्माण कार्य"
+                            : "Coordinated Utility & Corridor Works"}
+                        </span>
+                      </div>
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 shrink-0">
+                        {isHindi ? "सक्रिय निगरानी" : "Dig-Later Sync"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
