@@ -3,6 +3,8 @@ import { publicTranslations } from "../i18n/translations";
 
 const LanguageContext = createContext(null);
 const LANG_KEY = "citysync_public_lang";
+const FONT_SCALE_KEY = "citysync_public_font_scale";
+const FONT_SCALE_PX = { sm: "12.5px", md: "", lg: "16px" };
 
 export function LanguageProvider({ children }) {
   const [language, setLanguageState] = useState(() => {
@@ -15,6 +17,16 @@ export function LanguageProvider({ children }) {
     return "en";
   });
 
+  const [fontScale, setFontScaleState] = useState(() => {
+    try {
+      const saved = localStorage.getItem(FONT_SCALE_KEY);
+      if (saved === "sm" || saved === "md" || saved === "lg") return saved;
+    } catch {
+      // Ignore storage read error
+    }
+    return "md";
+  });
+
   useEffect(() => {
     document.documentElement.lang = language;
     try {
@@ -23,6 +35,21 @@ export function LanguageProvider({ children }) {
       console.warn("Could not persist language to localStorage:", e);
     }
   }, [language]);
+
+  useEffect(() => {
+    document.documentElement.style.fontSize = FONT_SCALE_PX[fontScale] || "";
+    try {
+      localStorage.setItem(FONT_SCALE_KEY, fontScale);
+    } catch {
+      // Ignore storage write error
+    }
+  }, [fontScale]);
+
+  const setFontScale = useCallback((scale) => {
+    if (scale === "sm" || scale === "md" || scale === "lg") {
+      setFontScaleState(scale);
+    }
+  }, []);
 
   const setLanguage = useCallback((lang) => {
     if (lang === "en" || lang === "hi") {
@@ -51,6 +78,8 @@ export function LanguageProvider({ children }) {
         isHindi: language === "hi",
         setLanguage,
         toggleLanguage,
+        fontScale,
+        setFontScale,
         t
       }}
     >
