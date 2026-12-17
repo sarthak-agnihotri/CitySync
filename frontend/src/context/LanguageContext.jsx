@@ -1,5 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { translations } from "../i18n/translations";
+import {
+  INDIAN_OFFICIAL_LANGUAGES,
+  SUPPORTED_LANGUAGE_CODES,
+  indianTranslations
+} from "../i18n/indianLanguages";
 
 const LanguageContext = createContext(null);
 
@@ -12,7 +17,7 @@ export function LanguageProvider({ children }) {
   const [language, setLanguageState] = useState(() => {
     try {
       const saved = localStorage.getItem(LANG_KEY);
-      if (saved === "en" || saved === "hi") {
+      if (saved && SUPPORTED_LANGUAGE_CODES.has(saved)) {
         return saved;
       }
     } catch (e) {
@@ -58,7 +63,7 @@ export function LanguageProvider({ children }) {
   }, []);
 
   const setLanguage = useCallback((lang) => {
-    if (lang === "en" || lang === "hi") {
+    if (SUPPORTED_LANGUAGE_CODES.has(lang)) {
       setLanguageState(lang);
     }
   }, []);
@@ -69,7 +74,7 @@ export function LanguageProvider({ children }) {
 
   const t = useCallback(
     (key, fallback) => {
-      const dict = translations[language] || translations.en;
+      const dict = translations[language] || indianTranslations[language] || translations.en;
       if (dict[key] !== undefined) return dict[key];
       if (translations.en[key] !== undefined) return translations.en[key];
       return fallback !== undefined ? fallback : key;
@@ -82,6 +87,7 @@ export function LanguageProvider({ children }) {
       value={{
         language,
         isHindi: language === "hi",
+        indianLanguages: INDIAN_OFFICIAL_LANGUAGES,
         setLanguage,
         toggleLanguage,
         fontScale,

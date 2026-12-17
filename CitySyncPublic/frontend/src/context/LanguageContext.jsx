@@ -1,5 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { publicTranslations } from "../i18n/translations";
+import {
+  INDIAN_OFFICIAL_LANGUAGES,
+  SUPPORTED_LANGUAGE_CODES,
+  indianPublicTranslations
+} from "../i18n/indianLanguages";
 
 const LanguageContext = createContext(null);
 const LANG_KEY = "citysync_public_lang";
@@ -10,7 +15,7 @@ export function LanguageProvider({ children }) {
   const [language, setLanguageState] = useState(() => {
     try {
       const saved = localStorage.getItem(LANG_KEY);
-      if (saved === "en" || saved === "hi") return saved;
+      if (saved && SUPPORTED_LANGUAGE_CODES.has(saved)) return saved;
     } catch (e) {
       console.warn("Could not read language from localStorage:", e);
     }
@@ -52,7 +57,7 @@ export function LanguageProvider({ children }) {
   }, []);
 
   const setLanguage = useCallback((lang) => {
-    if (lang === "en" || lang === "hi") {
+    if (SUPPORTED_LANGUAGE_CODES.has(lang)) {
       setLanguageState(lang);
     }
   }, []);
@@ -63,7 +68,10 @@ export function LanguageProvider({ children }) {
 
   const t = useCallback(
     (key, fallback) => {
-      const dict = publicTranslations[language] || publicTranslations.en;
+      const dict =
+        publicTranslations[language] ||
+        indianPublicTranslations[language] ||
+        publicTranslations.en;
       if (dict[key] !== undefined) return dict[key];
       if (publicTranslations.en[key] !== undefined) return publicTranslations.en[key];
       return fallback !== undefined ? fallback : key;
@@ -76,6 +84,7 @@ export function LanguageProvider({ children }) {
       value={{
         language,
         isHindi: language === "hi",
+        indianLanguages: INDIAN_OFFICIAL_LANGUAGES,
         setLanguage,
         toggleLanguage,
         fontScale,

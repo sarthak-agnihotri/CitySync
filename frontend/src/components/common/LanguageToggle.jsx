@@ -1,9 +1,11 @@
 import React from "react";
 import { Globe } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
+import { INDIAN_OFFICIAL_LANGUAGES } from "../../i18n/indianLanguages";
 
 export function LanguageToggle({ className = "" }) {
   const { language, setLanguage } = useLanguage();
+  const isOtherLanguage = language !== "en" && language !== "hi";
 
   return (
     <div
@@ -37,6 +39,24 @@ export function LanguageToggle({ className = "" }) {
       >
         हिन्दी
       </button>
+      <select
+        aria-label="Other Indian official languages"
+        title="Other official Indian languages"
+        value={isOtherLanguage ? language : ""}
+        onChange={(e) => {
+          if (e.target.value) setLanguage(e.target.value);
+        }}
+        className={`ml-0.5 cursor-pointer rounded px-1 py-0.5 text-[11px] bg-[var(--bg-surface-secondary)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-500 max-w-[92px] ${
+          isOtherLanguage ? "font-semibold text-emerald-800 dark:text-emerald-300 border-emerald-500/50" : ""
+        }`}
+      >
+        <option value="">{language === "hi" ? "अन्य" : "More"}</option>
+        {INDIAN_OFFICIAL_LANGUAGES.map((lang) => (
+          <option key={lang.code} value={lang.code}>
+            {lang.nativeName} ({lang.name})
+          </option>
+        ))}
+      </select>
     </div>
   );
 }
