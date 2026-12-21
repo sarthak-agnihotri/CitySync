@@ -43,7 +43,7 @@ export default function App() {
                 {/* 2. Main Navigation Bar matching CitySync portal */}
                 <CitizenNavbar />
 
-                <main className="flex-1">
+                <main className="flex-1 flex flex-col">
                   <Routes>
                     <Route path="/" element={<LandingPage />} />
                     <Route path="/map" element={<CivicMapPage />} />
