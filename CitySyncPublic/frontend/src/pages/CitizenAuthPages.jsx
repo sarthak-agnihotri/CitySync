@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Landmark, Mail, Lock, ShieldCheck, Eye, EyeOff, X, KeyRound, CheckCircle2 } from "lucide-react";
 import { useCitizenAuth } from "../context/CitizenAuthContext";
@@ -6,45 +6,135 @@ import { useToast } from "../context/ToastContext";
 import { useLanguage } from "../context/LanguageContext";
 import { CitizenAuthAPI } from "../api/client";
 
+const AUTH_SLIDES = [
+  {
+    src: "/city-1.jpg",
+    altEn: "Smart City municipal skyline and public infrastructure",
+    altHi: "स्मार्ट सिटी नागरिक पोर्टल शहरी दृश्य"
+  },
+  {
+    src: "/city-2.jpg",
+    altEn: "Damaged road pothole reported through Citizen Grievance Portal",
+    altHi: "नागरिक शिकायत पोर्टल पर दर्ज सड़क गड्ढा समस्या"
+  },
+  {
+    src: "/city-3.webp",
+    altEn: "Road excavation and utility pipeline maintenance site",
+    altHi: "सड़क खुदाई और उपयोगिता पाइपलाइन रखरखाव कार्य"
+  },
+  {
+    src: "/city-4.avif",
+    altEn: "Municipal urban road and civic infrastructure coordination",
+    altHi: "शहरी सड़क एवं नागरिक बुनियादी ढांचा समन्वय"
+  }
+];
+
+const SLIDE_TRACK = [...AUTH_SLIDES, AUTH_SLIDES[0]];
+
 function CitizenAuthSplitShell({ children }) {
   const { t, isHindi } = useLanguage();
+  const [slideIndex, setSlideIndex] = useState(0);
+  const [isAnimating, setIsAnimating] = useState(true);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      setIsAnimating(true);
+      setSlideIndex((prev) => (prev >= AUTH_SLIDES.length ? 1 : prev + 1));
+    }, 4000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!isAnimating) {
+      let frame2;
+      const frame1 = requestAnimationFrame(() => {
+        frame2 = requestAnimationFrame(() => {
+          setIsAnimating(true);
+        });
+      });
+      return () => {
+        cancelAnimationFrame(frame1);
+        if (frame2) cancelAnimationFrame(frame2);
+      };
+    }
+  }, [isAnimating]);
+
+  const handleTransitionEnd = () => {
+    if (slideIndex >= AUTH_SLIDES.length) {
+      setIsAnimating(false);
+      setSlideIndex(0);
+    }
+  };
+
+  const activeDot = slideIndex % AUTH_SLIDES.length;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 lg:py-6">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-        {/* Left Side: City Showcase Image */}
-        <div className="lg:col-span-7 order-2 lg:order-1">
-          <div className="relative rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl">
-            <img
-              src="/city-1.jpg"
-              alt={
-                isHindi
-                  ? "स्मार्ट सिटी नागरिक पोर्टल शहरी दृश्य"
-                  : "Smart City municipal skyline and public infrastructure"
-              }
-              className="w-full h-44 sm:h-56 lg:h-[340px] object-cover object-center"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-emerald-950/90 via-emerald-950/30 to-transparent pointer-events-none" />
-            <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5 text-white">
-              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-emerald-800/85 border border-emerald-400/30 text-[11px] font-semibold mb-2 backdrop-blur-xs">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
-                <span>{t("hero.badge")}</span>
-              </div>
-              <h2 className="text-base sm:text-xl font-extrabold tracking-tight leading-snug">
+    <div className="w-full flex-1 grid grid-cols-1 lg:grid-cols-[3fr_2fr] min-h-[calc(100vh-96px)]">
+      {/* Left 60%: Full-bleed City Showcase Image Slideshow (right-to-left every 3s) */}
+      <div className="relative order-2 lg:order-1 min-h-[220px] sm:min-h-[280px] lg:min-h-full w-full overflow-hidden bg-emerald-950">
+        <div
+          onTransitionEnd={handleTransitionEnd}
+          style={{ transform: `translateX(-${slideIndex * 100}%)` }}
+          className={`absolute inset-0 flex h-full w-full ${
+            isAnimating ? "transition-transform duration-700 ease-in-out" : ""
+          }`}
+        >
+          {SLIDE_TRACK.map((slide, idx) => (
+            <div key={`${slide.src}-${idx}`} className="relative w-full h-full shrink-0">
+              <img
+                src={slide.src}
+                alt={isHindi ? slide.altHi : slide.altEn}
+                className="w-full h-full object-cover object-center"
+              />
+            </div>
+          ))}
+        </div>
+
+        <div className="absolute inset-0 bg-gradient-to-t from-emerald-950/90 via-emerald-950/35 to-emerald-950/15 pointer-events-none" />
+        <div className="relative z-10 h-full flex flex-col justify-end p-6 sm:p-8 lg:p-10 text-white pointer-events-none">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-800/85 border border-emerald-400/30 text-[11px] font-semibold mb-3 w-fit backdrop-blur-xs">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
+            <span>{t("hero.badge")}</span>
+          </div>
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight leading-snug max-w-lg">
                 {t("hero.title")}{" "}
-                <span className="text-emerald-300 font-serif italic">
+                <span className="block text-emerald-300 font-serif italic mt-0.5">
                   {t("hero.highlight")}
                 </span>
               </h2>
-              <p className="text-[11px] text-emerald-100/90 mt-1 max-w-xl line-clamp-2">
+              <p className="text-xs sm:text-sm text-emerald-100/90 mt-2 max-w-md line-clamp-2">
                 {t("hero.subtitle")}
               </p>
             </div>
+
+            <div className="flex items-center gap-1.5 pb-1 pointer-events-auto shrink-0">
+              {AUTH_SLIDES.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  aria-label={`Slide ${idx + 1}`}
+                  onClick={() => {
+                    setIsAnimating(true);
+                    setSlideIndex(idx);
+                  }}
+                  className={`h-2 rounded-full transition-all cursor-pointer ${
+                    activeDot === idx
+                      ? "w-6 bg-emerald-400"
+                      : "w-2 bg-white/50 hover:bg-white/80"
+                  }`}
+                />
+              ))}
+            </div>
           </div>
         </div>
+      </div>
 
-        {/* Right Side: Citizen Auth Card */}
-        <div className="lg:col-span-5 order-1 lg:order-2 w-full max-w-md mx-auto lg:max-w-none">
+      {/* Right 40%: Centered Login / Register Card */}
+      <div className="order-1 lg:order-2 w-full flex items-center justify-center px-4 sm:px-6 py-6 bg-[var(--bg-page)]">
+        <div className="w-full max-w-md">
           {children}
         </div>
       </div>
@@ -411,30 +501,32 @@ export function CitizenRegisterPage() {
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1">
-              {t("citizenAuth.phone")}
-            </label>
-            <input
-              type="tel"
-              placeholder={t("citizenAuth.phonePlaceholder")}
-              value={formData.phone}
-              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-              className="w-full px-3 py-2 rounded-lg border border-[var(--border-subtle)] bg-transparent text-xs text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-emerald-600"
-            />
-          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+                {t("citizenAuth.phone")}
+              </label>
+              <input
+                type="tel"
+                placeholder={t("citizenAuth.phonePlaceholder")}
+                value={formData.phone}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-[var(--border-subtle)] bg-transparent text-xs text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              />
+            </div>
 
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1">
-              {t("citizenAuth.address")}
-            </label>
-            <input
-              type="text"
-              placeholder={t("citizenAuth.addressPlaceholder")}
-              value={formData.address}
-              onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-              className="w-full px-3 py-2 rounded-lg border border-[var(--border-subtle)] bg-transparent text-xs text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-emerald-600"
-            />
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+                {t("citizenAuth.address")}
+              </label>
+              <input
+                type="text"
+                placeholder={t("citizenAuth.addressPlaceholder")}
+                value={formData.address}
+                onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-[var(--border-subtle)] bg-transparent text-xs text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              />
+            </div>
           </div>
 
           <div>
