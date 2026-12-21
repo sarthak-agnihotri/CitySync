@@ -6,6 +6,52 @@ import { useToast } from "../context/ToastContext";
 import { useLanguage } from "../context/LanguageContext";
 import { CitizenAuthAPI } from "../api/client";
 
+function CitizenAuthSplitShell({ children }) {
+  const { t, isHindi } = useLanguage();
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 lg:py-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+        {/* Left Side: City Showcase Image */}
+        <div className="lg:col-span-7 order-2 lg:order-1">
+          <div className="relative rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl">
+            <img
+              src="/city-1.jpg"
+              alt={
+                isHindi
+                  ? "स्मार्ट सिटी नागरिक पोर्टल शहरी दृश्य"
+                  : "Smart City municipal skyline and public infrastructure"
+              }
+              className="w-full h-44 sm:h-56 lg:h-[340px] object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-emerald-950/90 via-emerald-950/30 to-transparent pointer-events-none" />
+            <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5 text-white">
+              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-emerald-800/85 border border-emerald-400/30 text-[11px] font-semibold mb-2 backdrop-blur-xs">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
+                <span>{t("hero.badge")}</span>
+              </div>
+              <h2 className="text-base sm:text-xl font-extrabold tracking-tight leading-snug">
+                {t("hero.title")}{" "}
+                <span className="text-emerald-300 font-serif italic">
+                  {t("hero.highlight")}
+                </span>
+              </h2>
+              <p className="text-[11px] text-emerald-100/90 mt-1 max-w-xl line-clamp-2">
+                {t("hero.subtitle")}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Side: Citizen Auth Card */}
+        <div className="lg:col-span-5 order-1 lg:order-2 w-full max-w-md mx-auto lg:max-w-none">
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function CitizenLoginPage() {
   const [searchParams] = useSearchParams();
   const redirectPath = searchParams.get("redirect") || "/my-complaints";
@@ -81,7 +127,7 @@ export function CitizenLoginPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 py-16">
+    <CitizenAuthSplitShell>
       <div className="p-8 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-xl">
         <div className="text-center mb-6">
           <div className="w-12 h-12 rounded-xl bg-emerald-800 text-white flex items-center justify-center font-bold mx-auto mb-3 shadow-sm">
@@ -267,7 +313,7 @@ export function CitizenLoginPage() {
           </div>
         </div>
       )}
-    </div>
+    </CitizenAuthSplitShell>
   );
 }
 
@@ -315,7 +361,7 @@ export function CitizenRegisterPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 py-12">
+    <CitizenAuthSplitShell>
       {isFromReport && (
         <div className="mb-4 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs flex items-center gap-2.5 shadow-xs">
           <ShieldCheck className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
@@ -325,10 +371,10 @@ export function CitizenRegisterPage() {
         </div>
       )}
 
-      <div className="p-8 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-xl">
-        <div className="text-center mb-6">
-          <div className="w-12 h-12 rounded-xl bg-emerald-800 text-white flex items-center justify-center font-bold mx-auto mb-3 shadow-sm">
-            <Landmark className="w-6 h-6 text-emerald-200" />
+      <div className="p-6 sm:p-7 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-xl">
+        <div className="text-center mb-4">
+          <div className="w-10 h-10 rounded-xl bg-emerald-800 text-white flex items-center justify-center font-bold mx-auto mb-2.5 shadow-sm">
+            <Landmark className="w-5 h-5 text-emerald-200" />
           </div>
           <h1 className="text-xl font-black text-[var(--text-primary)]">{t("citizenAuth.regTitle")}</h1>
           <p className="text-xs text-[var(--text-muted)] mt-1">
@@ -336,7 +382,7 @@ export function CitizenRegisterPage() {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+        <form onSubmit={handleSubmit} className="space-y-2.5">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1">
               {t("citizenAuth.fullName")}
@@ -460,6 +506,6 @@ export function CitizenRegisterPage() {
           </Link>
         </div>
       </div>
-    </div>
+    </CitizenAuthSplitShell>
   );
 }
