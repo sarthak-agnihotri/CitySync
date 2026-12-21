@@ -1,11 +1,10 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Landmark, ArrowLeft, User, Mail, Lock, ShieldAlert } from "lucide-react";
+import { Landmark, User, Mail, Lock, ShieldAlert } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { useToast } from "../../context/ToastContext";
-import { ThemeToggle } from "../../components/common/ThemeToggle";
-import { LanguageToggle } from "../../components/common/LanguageToggle";
+import { AuthSplitShell } from "../../components/auth/AuthSplitShell";
 
 export function RegisterPage() {
   const [name, setName] = useState("");
@@ -48,22 +47,8 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="auth-screen">
-      <div className="absolute top-4 left-4 right-4 flex items-center justify-between max-w-5xl mx-auto">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-secondary hover:text-primary transition-colors py-1.5 px-3 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
-        >
-          <ArrowLeft size={14} />
-          <span>{t("auth.returnPublic")}</span>
-        </Link>
-        <div className="flex items-center gap-2">
-          <LanguageToggle />
-          <ThemeToggle />
-        </div>
-      </div>
-
-      <div className="auth-card">
+    <AuthSplitShell>
+      <div className="auth-card" style={{ padding: "24px 28px", gap: "14px" }}>
         <div className="brand">
           <div className="brand-icon">
             <Landmark size={28} />
@@ -217,6 +202,6 @@ export function RegisterPage() {
           </Link>
         </div>
       </div>
-    </div>
+    </AuthSplitShell>
   );
 }
