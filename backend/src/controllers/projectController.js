@@ -398,6 +398,7 @@ const updateProject = async (req, res) => {
     return res.json({
       message: "Project updated successfully",
       project,
+      conflictsDetected: newConflicts.length,
       conflicts: newConflicts,
       mlRisk
     });

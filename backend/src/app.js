@@ -14,6 +14,9 @@ const app = express();
 const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/userRoutes");
 const authMiddleware = require("./middleware/authMiddleware");
+const Department = require("./models/Department");
+const Resource = require("./models/Resource");
+const ResourceRequest = require("./models/ResourceRequest");
 const departmentRoutes = require("./routes/departmentRoutes");
 const resourceRoutes = require("./routes/resourceRoutes");
 const requestRoutes = require("./routes/requestRoutes");
@@ -63,6 +66,32 @@ app.get("/", (req, res) => {
 
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", message: "CitySync backend is running" });
+});
+
+// Public aggregate metrics for the Landing Page (no authentication or PII required)
+app.get("/api/stats", async (req, res) => {
+  try {
+    const [departmentsCount, resources, requestsCount] = await Promise.all([
+      Department.countDocuments({ isActive: true }),
+      Resource.find({ isActive: true }).select("availableQuantity"),
+      ResourceRequest.countDocuments()
+    ]);
+
+    const availableUnits = resources.reduce(
+      (sum, item) => sum + (item.availableQuantity || 0),
+      0
+    );
+
+    res.json({
+      departmentsCount,
+      resourcesCount: resources.length,
+      availableUnits,
+      requestsCount
+    });
+  } catch (error) {
+    console.error("GET /api/stats error:", error.message);
+    res.status(500).json({ message: "Failed to fetch platform statistics" });
+  }
 });
 
 // Public & token-issuing authentication routes (login, register, etc.)

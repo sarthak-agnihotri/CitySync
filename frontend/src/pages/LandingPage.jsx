@@ -21,7 +21,7 @@ import { LandingNavbar } from "../components/layout/LandingNavbar";
 import { LandingFooter } from "../components/layout/LandingFooter";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
-import { ResourcesAPI, DepartmentsAPI, RequestsAPI } from "../api";
+import { apiFetch } from "../api";
 import { Camera, ExternalLink } from "lucide-react";
 
 const CITIZEN_PORTAL_URL = "http://127.0.0.1:5174";
@@ -47,23 +47,12 @@ export function LandingPage() {
     async function fetchPortalMetrics() {
       setStatsLoading(true);
       try {
-        const [resData, deptData, reqData] = await Promise.allSettled([
-          ResourcesAPI.list(),
-          DepartmentsAPI.list(),
-          RequestsAPI.list()
-        ]);
-
-        const resources = resData.status === "fulfilled" && resData.value?.resources ? resData.value.resources : [];
-        const departments = deptData.status === "fulfilled" && deptData.value?.departments ? deptData.value.departments : [];
-        const requests = reqData.status === "fulfilled" && reqData.value?.requests ? reqData.value.requests : [];
-
-        const totalAvailable = resources.reduce((acc, r) => acc + (r.availableQuantity || 0), 0);
-
+        const data = await apiFetch("/stats");
         setLiveStats({
-          resourcesCount: resources.length,
-          departmentsCount: departments.length,
-          requestsCount: requests.length,
-          availableUnits: totalAvailable
+          resourcesCount: data?.resourcesCount ?? 0,
+          departmentsCount: data?.departmentsCount ?? 0,
+          requestsCount: data?.requestsCount ?? 0,
+          availableUnits: data?.availableUnits ?? 0
         });
       } catch (err) {
         console.warn("Could not load public metrics:", err);

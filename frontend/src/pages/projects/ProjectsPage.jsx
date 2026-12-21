@@ -157,7 +157,7 @@ export function ProjectsPage() {
         ? await ProjectsAPI.update(editingProject._id, payload)
         : await ProjectsAPI.create(payload);
 
-      const conflictCount = result.conflictsDetected || 0;
+      const conflictCount = result.conflictsDetected ?? result.conflicts?.length ?? 0;
       const mlRiskText = result.mlRisk?.delayRiskPercent != null
         ? ` ML Delay Risk: ${result.mlRisk.delayRiskPercent}% (${result.mlRisk.riskLevel}).`
         : "";

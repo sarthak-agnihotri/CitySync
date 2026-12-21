@@ -16,7 +16,7 @@ import {
   AlertTriangle,
   UserCheck
 } from "lucide-react";
-import { GrievanceAPI, isOwnGrievance } from "../api/client";
+import { GrievanceAPI, isOwnGrievance, resolveAssetUrl } from "../api/client";
 import { useLanguage } from "../context/LanguageContext";
 import { useCitizenAuth } from "../context/CitizenAuthContext";
 import { useToast } from "../context/ToastContext";
@@ -421,13 +421,13 @@ export function TrackStatusPage() {
                     {grievance.images.map((img, i) => (
                       <a
                         key={i}
-                        href={img.url.startsWith("http") ? img.url : `http://127.0.0.1:5001${img.url}`}
+                        href={resolveAssetUrl(img.url)}
                         target="_blank"
                         rel="noreferrer"
                         className="block w-24 h-24 rounded-lg overflow-hidden border border-[var(--border-subtle)] hover:opacity-90 shadow-xs"
                       >
                         <img
-                          src={img.url.startsWith("http") ? img.url : `http://127.0.0.1:5001${img.url}`}
+                          src={resolveAssetUrl(img.url)}
                           alt="Before repair"
                           className="w-full h-full object-cover"
                         />
@@ -449,13 +449,13 @@ export function TrackStatusPage() {
                 {grievance.status === "resolved" ? (
                   grievance.resolutionImage ? (
                     <a
-                      href={grievance.resolutionImage.startsWith("http") ? grievance.resolutionImage : `http://127.0.0.1:5001${grievance.resolutionImage}`}
+                      href={resolveAssetUrl(grievance.resolutionImage)}
                       target="_blank"
                       rel="noreferrer"
                       className="block w-24 h-24 rounded-lg overflow-hidden border border-emerald-400 shadow-xs"
                     >
                       <img
-                        src={grievance.resolutionImage.startsWith("http") ? grievance.resolutionImage : `http://127.0.0.1:5001${grievance.resolutionImage}`}
+                        src={resolveAssetUrl(grievance.resolutionImage)}
                         alt="After repair"
                         className="w-full h-full object-cover"
                       />

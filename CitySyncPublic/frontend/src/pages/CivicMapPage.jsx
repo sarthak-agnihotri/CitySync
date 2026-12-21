@@ -14,7 +14,7 @@ import {
   ArrowRight,
   ExternalLink
 } from "lucide-react";
-import { GrievanceAPI, isOwnGrievance } from "../api/client";
+import { GrievanceAPI, isOwnGrievance, resolveAssetUrl } from "../api/client";
 import { useLanguage } from "../context/LanguageContext";
 import { useCitizenAuth } from "../context/CitizenAuthContext";
 import { useToast } from "../context/ToastContext";
@@ -276,7 +276,7 @@ export function CivicMapPage() {
                     {item.images && item.images.length > 0 && (
                       <div className="w-full h-24 rounded overflow-hidden border border-slate-200 my-1">
                         <img
-                          src={item.images[0].url.startsWith("http") ? item.images[0].url : `http://127.0.0.1:5001${item.images[0].url}`}
+                          src={resolveAssetUrl(item.images[0].url)}
                           alt="Hazard preview"
                           className="w-full h-full object-cover"
                         />

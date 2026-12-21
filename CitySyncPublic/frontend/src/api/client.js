@@ -126,6 +126,13 @@ export const isOwnGrievance = (grievance, user) => {
   return false;
 };
 
+export const resolveAssetUrl = (url = "") => {
+  if (!url) return "";
+  if (/^https?:\/\//i.test(url)) return url;
+  const base = (import.meta.env.VITE_BACKEND_URL || "").replace(/\/$/, "");
+  return `${base}${url.startsWith("/") ? url : `/${url}`}`;
+};
+
 export const NotificationAPI = {
   list: () => apiFetch("/grievances/notifications"),
   markAsRead: (id) =>
