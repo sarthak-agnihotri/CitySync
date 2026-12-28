@@ -9,7 +9,9 @@ import {
   Play,
   CheckCircle2,
   Eye,
-  RefreshCw
+  RefreshCw,
+  AlertTriangle,
+  MessageSquareWarning
 } from "lucide-react";
 
 import {
@@ -43,6 +45,20 @@ const getId = (value) => {
 const formatDate = (value) => {
   if (!value) return "Not available";
   return new Date(value).toLocaleString();
+};
+
+const getPendingDays = (createdAt) => {
+  if (!createdAt) return 0;
+  return Math.max(
+    0,
+    Math.floor((Date.now() - new Date(createdAt).getTime()) / (24 * 60 * 60 * 1000))
+  );
+};
+
+const getEscalationLabel = (level) => {
+  if (level === "30_day_incomplete") return "30+ Days Incomplete";
+  if (level === "15_day_unassigned") return "15+ Days Unassigned";
+  return "Escalated";
 };
 
 const GRIEVANCE_SYNC_CHANNEL = "citysync-grievances-sync";
@@ -98,6 +114,11 @@ export function GrievancesPage() {
 
   const [resolutionNotes, setResolutionNotes] = useState("");
   const [updatingId, setUpdatingId] = useState(null);
+
+  const [delayModalOpen, setDelayModalOpen] = useState(false);
+  const [delayGrievance, setDelayGrievance] = useState(null);
+  const [delayReasonText, setDelayReasonText] = useState("");
+  const [submittingDelayReason, setSubmittingDelayReason] = useState(false);
 
   // Load grievances and departments
   const loadData = useCallback(async (silent = false) => {
@@ -337,12 +358,52 @@ export function GrievancesPage() {
 
     const matchesSearch = searchableText.includes(query);
 
-    const matchesStatus = statusFilter
-      ? grievance.status === statusFilter
-      : true;
+    const matchesStatus =
+      statusFilter === "escalated"
+        ? Boolean(grievance.escalatedToCityAdmin)
+        : statusFilter
+        ? grievance.status === statusFilter
+        : true;
 
     return matchesSearch && matchesStatus;
   });
+
+  // Open delay reason modal
+  const openDelayReasonModal = (grievance) => {
+    setDelayGrievance(grievance);
+    setDelayReasonText("");
+    setDelayModalOpen(true);
+  };
+
+  // Submit department delay explanation
+  const handleSubmitDelayReason = async (e) => {
+    e.preventDefault();
+
+    if (!delayGrievance || !delayReasonText.trim()) {
+      showToast("Please enter a valid delay reason", "warning");
+      return;
+    }
+
+    setSubmittingDelayReason(true);
+
+    try {
+      await GrievancesAPI.submitDelayReason(
+        delayGrievance._id,
+        delayReasonText.trim()
+      );
+      showToast("Delay reason submitted to City Admin", "success");
+      setDelayModalOpen(false);
+      setDelayGrievance(null);
+      setDelayReasonText("");
+
+      await loadData(true);
+      broadcastGrievanceSync();
+    } catch (error) {
+      showToast(error.message || "Failed to submit delay reason", "error");
+    } finally {
+      setSubmittingDelayReason(false);
+    }
+  };
 
   // Open grievance details
   const openDetails = (grievance) => {
@@ -403,6 +464,7 @@ export function GrievancesPage() {
           onChange={(e) => setStatusFilter(e.target.value)}
         >
           <option value="">All Statuses</option>
+          <option value="escalated">Escalated to City Admin</option>
           <option value="submitted">Submitted</option>
           <option value="under_review">Under Review</option>
           <option value="assigned_to_dept">Assigned</option>
@@ -450,6 +512,14 @@ export function GrievancesPage() {
               grievance.assignedDepartment ||
               "City Admin Review";
 
+            const pendingDays = getPendingDays(grievance.createdAt);
+            const isEscalated = Boolean(grievance.escalatedToCityAdmin);
+            const needsDelayReason =
+              isEscalated &&
+              Boolean(grievance.delayReasonRequired) &&
+              grievance.status !== "resolved" &&
+              grievance.status !== "rejected";
+
             return (
               <div key={grievance._id} className="req-card-expanded">
                 <div className="req-header-row">
@@ -472,6 +542,15 @@ export function GrievancesPage() {
                   </div>
 
                   <div className="req-status-badges">
+                    {isEscalated && (
+                      <span
+                        className="status-pill pill-rejected"
+                        title="Escalated to City Admin"
+                      >
+                        <AlertTriangle size={12} />
+                        <span>{getEscalationLabel(grievance.escalationLevel)}</span>
+                      </span>
+                    )}
                     <StatusPill
                       status={grievance.priority || "medium"}
                       type="priority"
@@ -499,8 +578,39 @@ export function GrievancesPage() {
                     <span className="flex items-center gap-1.5">
                       <Calendar size={14} />
                       {new Date(grievance.createdAt).toLocaleDateString()}
+                      {grievance.status !== "resolved" && grievance.status !== "rejected" && (
+                        <span className="text-xs font-semibold text-[var(--text-muted)]">
+                          ({pendingDays}d pending)
+                        </span>
+                      )}
                     </span>
                   </div>
+
+                  {isEscalated && (
+                    <div className="mt-3 p-2.5 rounded-lg border border-rose-300 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/30 text-xs text-rose-900 dark:text-rose-200 space-y-1">
+                      <div className="flex items-center justify-between gap-2 flex-wrap font-semibold">
+                        <span className="flex items-center gap-1.5">
+                          <AlertTriangle size={14} className="text-rose-600 dark:text-rose-400 shrink-0" />
+                          <span>
+                            Escalated to City Admin ({getEscalationLabel(grievance.escalationLevel)})
+                          </span>
+                        </span>
+                        {needsDelayReason && (
+                          <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
+                            Delay Reason Required
+                          </span>
+                        )}
+                      </div>
+                      {grievance.delayReason && !needsDelayReason && (
+                        <p className="text-xs">
+                          <strong>Department Delay Reason:</strong> {grievance.delayReason}
+                          {grievance.delayReasonSubmittedBy?.name
+                            ? ` — ${grievance.delayReasonSubmittedBy.name}`
+                            : ""}
+                        </p>
+                      )}
+                    </div>
+                  )}
 
                   <p className="req-notes-text mt-3">
                     <strong>Department:</strong> {departmentName}
@@ -533,6 +643,21 @@ export function GrievancesPage() {
                       <Eye size={14} />
                       <span>Details</span>
                     </button>
+
+                    {/* Department Head or City Admin submits delay explanation on escalated complaints */}
+                    {canAssign && needsDelayReason && (
+                      <button
+                        className="btn btn-secondary btn-sm"
+                        style={{
+                          borderColor: "var(--warning)",
+                          color: "var(--warning)"
+                        }}
+                        onClick={() => openDelayReasonModal(grievance)}
+                      >
+                        <MessageSquareWarning size={14} />
+                        <span>Give Delay Reason</span>
+                      </button>
+                    )}
 
                     {/* City Admin and Department Head assignment */}
                     {hasAssignedOfficer &&
@@ -829,6 +954,41 @@ export function GrievancesPage() {
               </div>
             )}
 
+            {selectedDetail.escalatedToCityAdmin && (
+              <div className="detail-section">
+                <span className="detail-label">
+                  Escalation &amp; Department Delay History:
+                </span>
+                <p className="detail-paragraph">
+                  <strong>Status:</strong> Escalated to City Admin (
+                  {getEscalationLabel(selectedDetail.escalationLevel)}) on{" "}
+                  {formatDate(selectedDetail.escalatedAt)}
+                </p>
+                {selectedDetail.delayHistory && selectedDetail.delayHistory.length > 0 ? (
+                  <div className="space-y-2 mt-2">
+                    {selectedDetail.delayHistory.map((entry, idx) => (
+                      <div
+                        key={idx}
+                        className="p-2.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface-secondary)] text-xs"
+                      >
+                        <div className="font-semibold text-[var(--text-primary)]">
+                          {getEscalationLabel(entry.stage)} • {entry.submittedByName || "Department Admin"}
+                        </div>
+                        <p className="text-[var(--text-secondary)] mt-0.5">{entry.reason}</p>
+                        <span className="text-[11px] text-[var(--text-muted)]">
+                          {formatDate(entry.submittedAt)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="detail-paragraph text-amber-600 dark:text-amber-400">
+                    Waiting for department delay explanation.
+                  </p>
+                )}
+              </div>
+            )}
+
             {/* Resolution form for assigned Officer or City Admin */}
             {(isAdmin ||
               (isOfficer &&
@@ -876,6 +1036,52 @@ export function GrievancesPage() {
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Department Delay Reason Modal */}
+      <Modal
+        isOpen={delayModalOpen}
+        onClose={() => setDelayModalOpen(false)}
+        title="Submit Department Delay Reason"
+        size="md"
+      >
+        <form onSubmit={handleSubmitDelayReason} className="modal-body">
+          <p className="confirm-text">
+            Ticket <strong>{delayGrievance?.ticketId}</strong> has been escalated to{" "}
+            <strong>City Admin</strong> (
+            {getEscalationLabel(delayGrievance?.escalationLevel)}). Explain why it
+            is taking this long.
+          </p>
+
+          <div className="form-group">
+            <label>Delay Reason *</label>
+            <textarea
+              rows={4}
+              required
+              placeholder="Explain why an officer was not assigned within 15 days or why work is incomplete after 30 days..."
+              value={delayReasonText}
+              onChange={(e) => setDelayReasonText(e.target.value)}
+            />
+          </div>
+
+          <div className="modal-footer">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => setDelayModalOpen(false)}
+            >
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={submittingDelayReason || !delayReasonText.trim()}
+            >
+              {submittingDelayReason ? "Submitting..." : "Submit to City Admin"}
+            </button>
+          </div>
+        </form>
       </Modal>
     </div>
   );

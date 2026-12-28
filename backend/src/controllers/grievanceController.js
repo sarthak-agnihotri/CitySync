@@ -6,6 +6,8 @@
 const Grievance = require("../models/Grievance");
 const Department = require("../models/Department");
 const User = require("../models/User");
+const { evaluateGrievanceEscalations } = require("../utils/grievanceEscalator");
+const { logAudit } = require("../utils/notifyAudit");
 
 /**
  * List grievances scoped by the authenticated user's role.
@@ -15,6 +17,13 @@ const User = require("../models/User");
  */
 const getGrievances = async (req, res) => {
   try {
+    // Evaluate 15-day unassigned and 30-day incomplete escalations on demand
+    try {
+      await evaluateGrievanceEscalations();
+    } catch (escalationErr) {
+      console.error("Grievance escalation check error:", escalationErr.message);
+    }
+
     // Build role-scoped query filter
     let filter = {};
 
@@ -32,8 +41,10 @@ const getGrievances = async (req, res) => {
       return res.status(403).json({ message: "Access denied" });
     }
 
-    // Optional status query filter (e.g., open, assigned_to_dept, in_progress, resolved)
-    if (req.query.status) {
+    // Optional status query filter (e.g., open, assigned_to_dept, in_progress, resolved, escalated)
+    if (req.query.status === "escalated") {
+      filter.escalatedToCityAdmin = true;
+    } else if (req.query.status) {
       filter.status = req.query.status;
     }
 
@@ -41,7 +52,8 @@ const getGrievances = async (req, res) => {
       .populate("assignedDepartmentId", "name code")
       .populate("assignedTo", "name email")
       .populate("assignedBy", "name")
-      .sort({ createdAt: -1 });
+      .populate("delayReasonSubmittedBy", "name email role")
+      .sort({ escalatedToCityAdmin: -1, createdAt: -1 });
 
     res.json({ grievances });
   } catch (error) {
@@ -263,7 +275,8 @@ const updateGrievance = async (req, res) => {
     await grievance.populate([
       { path: "assignedDepartmentId", select: "name code" },
       { path: "assignedTo", select: "name email" },
-      { path: "assignedBy", select: "name" }
+      { path: "assignedBy", select: "name" },
+      { path: "delayReasonSubmittedBy", select: "name email role" }
     ]);
 
     
@@ -298,9 +311,123 @@ res.json({
   }
 };
 
+/**
+ * Submit a department delay explanation for an escalated grievance (>15d unassigned or >30d incomplete).
+ * RBAC: Department Heads (of that department) or City Admins.
+ */
+const submitDelayReason = async (req, res) => {
+  try {
+    const { reason } = req.body;
+
+    if (!reason || !reason.trim()) {
+      return res.status(400).json({
+        message: "Delay reason is required"
+      });
+    }
+
+    const grievance = await Grievance.findById(req.params.id);
+
+    if (!grievance) {
+      return res.status(404).json({ message: "Grievance not found" });
+    }
+
+    if (!grievance.escalatedToCityAdmin) {
+      return res.status(400).json({
+        message: "Only escalated grievances require a delay explanation"
+      });
+    }
+
+    if (
+      req.user.role === "department_head" &&
+      req.user.department &&
+      String(req.user.department) !== String(grievance.assignedDepartmentId)
+    ) {
+      return res.status(403).json({
+        message: "You can submit delay reasons only for your department's grievances"
+      });
+    }
+
+    const submitter = await User.findById(req.user.userId).select("name role");
+    const now = new Date();
+    const cleanReason = reason.trim();
+
+    grievance.delayReason = cleanReason;
+    grievance.delayReasonSubmittedBy = req.user.userId;
+    grievance.delayReasonSubmittedAt = now;
+    grievance.delayReasonRequired = false;
+    grievance.delayHistory = Array.isArray(grievance.delayHistory)
+      ? grievance.delayHistory
+      : [];
+    grievance.delayHistory.push({
+      stage: grievance.escalationLevel || "15_day_unassigned",
+      reason: cleanReason,
+      submittedBy: req.user.userId,
+      submittedByName: submitter?.name || "Department Admin",
+      submittedAt: now
+    });
+
+    await grievance.save();
+
+    await grievance.populate([
+      { path: "assignedDepartmentId", select: "name code" },
+      { path: "assignedTo", select: "name email" },
+      { path: "assignedBy", select: "name" },
+      { path: "delayReasonSubmittedBy", select: "name email role" }
+    ]);
+
+    try {
+      const cityAdmins = await User.find({
+        role: "city_admin",
+        _id: { $ne: req.user.userId }
+      }).select("_id department");
+
+      if (cityAdmins.length > 0) {
+        const deptName =
+          grievance.assignedDepartmentId?.name ||
+          grievance.assignedDepartment ||
+          "Department";
+        await Grievance.db.collection("notifications").insertMany(
+          cityAdmins.map((admin) => ({
+            recipient: admin._id,
+            recipientDepartment: admin.department || null,
+            type: "grievance_delay_reason",
+            title: "Department Delay Explanation Received",
+            message: `${deptName} submitted delay reason for ${grievance.ticketId}: "${cleanReason}"`,
+            relatedGrievance: grievance._id,
+            isRead: false,
+            createdAt: now,
+            updatedAt: now
+          }))
+        );
+      }
+    } catch (notificationError) {
+      console.error("Delay reason notification error:", notificationError.message);
+    }
+
+    await logAudit({
+      action: "GRIEVANCE_DELAY_REASON_SUBMITTED",
+      performedBy: req.user.userId,
+      targetType: "Grievance",
+      targetId: grievance._id,
+      description: `Delay explanation submitted for escalated grievance ${grievance.ticketId} (${grievance.escalationLevel}): ${cleanReason}`,
+      department: grievance.assignedDepartmentId?._id || grievance.assignedDepartmentId || null,
+      ipAddress: req.ip
+    });
+
+    res.json({
+      message: "Delay reason submitted to City Admin successfully",
+      grievance
+    });
+  } catch (error) {
+    console.error("Submit delay reason error:", error);
+    res.status(500).json({ message: "Failed to submit delay reason" });
+  }
+};
+
 module.exports = {
   getGrievances,
   assignGrievance,
-  updateGrievance
+  updateGrievance,
+  submitDelayReason
 };
 

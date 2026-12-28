@@ -25,7 +25,7 @@ const auditLogSchema = new mongoose.Schema(
     // Model/entity category affected by the action
     targetType: {
       type: String,
-      enum: ["Resource", "ResourceRequest", "Notification", "User", "Department", "Project", "Conflict"],
+      enum: ["Resource", "ResourceRequest", "Notification", "User", "Department", "Project", "Conflict", "Grievance"],
       required: true
     },
 

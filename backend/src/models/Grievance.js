@@ -80,7 +80,51 @@ const grievanceSchema = new mongoose.Schema(
     reopenedAt: Date,
     // Service-level agreement (SLA) target hours and computed deadline
     slaHours: Number,
-    slaDeadline: Date
+    slaDeadline: Date,
+
+    // Automatic escalation tracking (15+ days unassigned / 30+ days incomplete)
+    escalatedToCityAdmin: {
+      type: Boolean,
+      default: false
+    },
+    escalationLevel: {
+      type: String,
+      enum: [null, "15_day_unassigned", "30_day_incomplete"],
+      default: null
+    },
+    escalatedAt: {
+      type: Date,
+      default: null
+    },
+    delayReasonRequired: {
+      type: Boolean,
+      default: false
+    },
+    delayReason: {
+      type: String,
+      default: ""
+    },
+    delayReasonSubmittedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null
+    },
+    delayReasonSubmittedAt: {
+      type: Date,
+      default: null
+    },
+    delayHistory: [
+      {
+        stage: String,
+        reason: String,
+        submittedBy: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User"
+        },
+        submittedByName: String,
+        submittedAt: Date
+      }
+    ]
   },
   {
     timestamps: true,

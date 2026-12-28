@@ -390,6 +390,30 @@ export function TrackStatusPage() {
             </div>
           </div>
 
+          {/* Escalation Notice Banner (15d unassigned / 30d incomplete) */}
+          {grievance.escalatedToCityAdmin && grievance.status !== "resolved" && (
+            <div className="p-4 sm:p-5 bg-amber-50 dark:bg-amber-950/30 border-b border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 space-y-1">
+              <div className="flex items-center gap-2 font-bold">
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>
+                  {isHindi
+                    ? grievance.escalationLevel === "30_day_incomplete"
+                      ? "30+ दिनों से अधूरा कार्य — सिटी एडमिन को अग्रसारित"
+                      : "15+ दिनों से अधिकारी आवंटित नहीं — सिटी एडमिन को अग्रसारित"
+                    : grievance.escalationLevel === "30_day_incomplete"
+                    ? "Escalated to City Admin (Pending completion for 30+ days)"
+                    : "Escalated to City Admin (Unassigned for 15+ days)"}
+                </span>
+              </div>
+              {grievance.delayReason && (
+                <p className="text-[11px] text-amber-800/90 dark:text-amber-300">
+                  <strong>{isHindi ? "विभागीय स्पष्टीकरण:" : "Department Explanation:"}</strong>{" "}
+                  {grievance.delayReason}
+                </p>
+              )}
+            </div>
+          )}
+
           {/* Reopen Warning Banner (if reopened) */}
           {grievance.status === "reopened" && (
             <div className="p-5 bg-rose-50 dark:bg-rose-950/30 border-b border-rose-200 dark:border-rose-800 text-xs text-rose-900 dark:text-rose-200 space-y-1">

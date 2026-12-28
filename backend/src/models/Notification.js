@@ -42,7 +42,9 @@ const notificationSchema = new mongoose.Schema(
         "task_assigned",
         "grievance_submitted",
         "grievance_assigned",
-        "grievance_status_updated"
+        "grievance_status_updated",
+        "grievance_escalated",
+        "grievance_delay_reason"
       ],
       required: true
     },

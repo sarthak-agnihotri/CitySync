@@ -112,6 +112,9 @@ export function AuditPage() {
               <option value="REQUEST_REJECTED">REQUEST_REJECTED</option>
               <option value="RESOURCE_RETURNED">RESOURCE_RETURNED</option>
               <option value="REQUEST_CANCELLED">REQUEST_CANCELLED</option>
+              <option value="GRIEVANCE_ESCALATED_15D">GRIEVANCE_ESCALATED_15D</option>
+              <option value="GRIEVANCE_ESCALATED_30D">GRIEVANCE_ESCALATED_30D</option>
+              <option value="GRIEVANCE_DELAY_REASON_SUBMITTED">GRIEVANCE_DELAY_REASON_SUBMITTED</option>
             </select>
           </div>
 
@@ -127,6 +130,7 @@ export function AuditPage() {
               <option value="ResourceRequest">Resource Request</option>
               <option value="Department">Department</option>
               <option value="User">User</option>
+              <option value="Grievance">Grievance</option>
             </select>
           </div>
 

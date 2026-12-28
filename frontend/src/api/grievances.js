@@ -13,5 +13,11 @@ export const GrievancesAPI = {
     apiFetch(`/grievances/${grievanceId}`, {
       method: "PATCH",
       body: JSON.stringify(data)
+    }),
+
+  submitDelayReason: (grievanceId, reason) =>
+    apiFetch(`/grievances/${grievanceId}/delay-reason`, {
+      method: "POST",
+      body: JSON.stringify({ reason })
     })
 };

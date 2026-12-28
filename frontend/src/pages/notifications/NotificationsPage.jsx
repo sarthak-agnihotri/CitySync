@@ -103,7 +103,10 @@ export function NotificationsPage() {
       case "resource_conflict":
       case "project_conflict_detected":
       case "conflict_detected":
+      case "grievance_escalated":
         return <AlertTriangle size={size} className="text-warning" />;
+      case "grievance_delay_reason":
+        return <ClipboardCheck size={size} className="text-primary" />;
       case "inventory_low":
         return <TrendingDown size={size} className="text-warning" />;
       case "deadline_reminder":

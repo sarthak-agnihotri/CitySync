@@ -12,7 +12,8 @@ const roleMiddleware = require("../middleware/roleMiddleware");
 const {
   getGrievances,
   assignGrievance,
-  updateGrievance
+  updateGrievance,
+  submitDelayReason
 } = require("../controllers/grievanceController");
 
 // All grievance routes require an authenticated user
@@ -26,6 +27,13 @@ router.post(
   "/:id/assign",
   roleMiddleware("city_admin", "department_head"),
   assignGrievance
+);
+
+// POST /api/grievances/:id/delay-reason — Department Heads (or Admin) submit explanation for 15d/30d escalation
+router.post(
+  "/:id/delay-reason",
+  roleMiddleware("city_admin", "department_head"),
+  submitDelayReason
 );
 
 // PATCH /api/grievances/:id — Controller verifies that the user is the assigned Officer or City Admin
