@@ -79,61 +79,87 @@ export function LandingPage() {
   return (
     <div className="flex flex-col gap-12 pb-16">
       {/* Hero Section */}
-      <section className="relative overflow-hidden py-16 sm:py-20 border-b border-[var(--border-subtle)] bg-gradient-to-b from-[var(--bg-surface)] to-[var(--bg-page)] text-[var(--text-primary)]">
-        <div className="max-w-5xl mx-auto text-center flex flex-col items-center px-4 sm:px-6 lg:px-8">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-6">
-            <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            <span>{t("hero.badge")}</span>
-          </div>
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight max-w-3xl text-[var(--text-primary)]">
-            {t("hero.title")}
-            <span className="block text-emerald-700 dark:text-emerald-400 font-serif font-bold italic mt-1">
-              {t("hero.highlight")}
-            </span>
-          </h1>
-          <p className="mt-4 text-sm sm:text-base text-[var(--text-secondary)] max-w-2xl leading-relaxed">
-            {t("hero.subtitle")}
-          </p>
-
-          {/* Quick Track Input Bar */}
-          <div className="mt-8 w-full max-w-xl">
-            <form
-              onSubmit={handleQuickTrack}
-              className="flex items-center bg-[var(--bg-surface)] rounded-xl p-1.5 shadow-md border border-[var(--border-subtle)]"
-            >
-              <div className="pl-3 text-[var(--text-muted)]">
-                <Search className="w-5 h-5" />
+      <section className="relative overflow-hidden py-14 sm:py-20 border-b border-[var(--border-subtle)] bg-gradient-to-b from-[var(--bg-surface)] to-[var(--bg-page)] text-[var(--text-primary)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Left Column: Text, Quick Track & Actions */}
+            <div className="lg:col-span-6 text-center lg:text-left flex flex-col items-center lg:items-start">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-6">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <span>{t("hero.badge")}</span>
               </div>
-              <input
-                type="text"
-                placeholder={t("hero.trackPlaceholder")}
-                value={trackQuery}
-                onChange={(e) => setTrackQuery(e.target.value)}
-                className="w-full px-3 py-2 text-xs sm:text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none bg-transparent font-medium"
-              />
-              <button
-                type="submit"
-                className="btn btn-primary px-5 py-2.5 text-xs shadow-xs shrink-0"
-              >
-                {t("hero.trackBtn")}
-              </button>
-            </form>
-          </div>
+              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight text-[var(--text-primary)]">
+                {t("hero.title")}
+                <span className="block text-emerald-700 dark:text-emerald-400 font-serif font-bold italic mt-1">
+                  {t("hero.highlight")}
+                </span>
+              </h1>
+              <p className="mt-4 text-sm sm:text-base text-[var(--text-secondary)] max-w-xl leading-relaxed">
+                {t("hero.subtitle")}
+              </p>
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-xs">
-            <Link
-              to="/report"
-              className="btn btn-primary py-2.5 px-6 shadow-md text-xs font-bold"
-            >
-              <Camera className="w-4 h-4" />
-              <span>{t("hero.reportBtn")}</span>
-            </Link>
-            <Link
-              to="/track"
-              className="btn btn-secondary py-2.5 px-5 text-xs"
-            >
-              <span>{t("hero.knowMoreBtn")}</span>
-            </Link>
+              {/* Quick Track Input Bar */}
+              <div className="mt-8 w-full max-w-xl">
+                <form
+                  onSubmit={handleQuickTrack}
+                  className="flex items-center bg-[var(--bg-surface)] rounded-xl p-1.5 shadow-md border border-[var(--border-subtle)]"
+                >
+                  <div className="pl-3 text-[var(--text-muted)]">
+                    <Search className="w-5 h-5" />
+                  </div>
+                  <input
+                    type="text"
+                    placeholder={t("hero.trackPlaceholder")}
+                    value={trackQuery}
+                    onChange={(e) => setTrackQuery(e.target.value)}
+                    className="w-full px-3 py-2 text-xs sm:text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none bg-transparent font-medium"
+                  />
+                  <button
+                    type="submit"
+                    className="btn btn-primary px-5 py-2.5 text-xs shadow-xs shrink-0"
+                  >
+                    {t("hero.trackBtn")}
+                  </button>
+                </form>
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-4 text-xs">
+                <Link
+                  to="/report"
+                  className="btn btn-primary py-2.5 px-6 shadow-md text-xs font-bold"
+                >
+                  <Camera className="w-4 h-4" />
+                  <span>{t("hero.reportBtn")}</span>
+                </Link>
+                <Link
+                  to="/track"
+                  className="btn btn-secondary py-2.5 px-5 text-xs"
+                >
+                  <span>{t("hero.knowMoreBtn")}</span>
+                </Link>
+              </div>
+            </div>
+
+            {/* Right Column: Civic Redressal Visual */}
+            <div className="lg:col-span-6">
+              <div className="relative">
+                <div
+                  className="absolute -inset-2 rounded-2xl bg-gradient-to-tr from-emerald-600/20 via-emerald-500/10 to-amber-500/15 blur-xl pointer-events-none"
+                  aria-hidden="true"
+                />
+                <div className="relative rounded-2xl overflow-hidden border border-[var(--border-strong)] bg-emerald-950 shadow-xl">
+                  <img
+                    src="/civic-hero.svg"
+                    alt={
+                      isHindi
+                        ? "नागरिक शिकायत निवारण और स्मार्ट सिटी भू-टैगिंग प्रणाली"
+                        : "Geo-tagged citizen grievance reporting and municipal resolution workflow"
+                    }
+                    className="w-full h-auto block"
+                  />
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>

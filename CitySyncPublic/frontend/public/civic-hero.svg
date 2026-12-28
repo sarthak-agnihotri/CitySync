@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 580" fill="none" role="img" aria-label="CitySync Public Smart City Citizen Grievance Redressal Illustration">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="800" y2="580" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#064e3b"/>
+      <stop offset="55%" stop-color="#065f46"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="glowEmerald" x1="120" y1="60" x2="680" y2="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#047857" stop-opacity="0.04"/>
+    </linearGradient>
+    <linearGradient id="roadGrad" x1="60" y1="410" x2="740" y2="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.98"/>
+      <stop offset="100%" stop-color="#f1f5f9" stop-opacity="0.96"/>
+    </linearGradient>
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#022c22" flood-opacity="0.45"/>
+    </filter>
+    <pattern id="gridPattern" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#6ee7b7" stroke-opacity="0.07" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Base Canvas -->
+  <rect width="800" height="580" rx="24" fill="url(#bgGrad)"/>
+  <rect width="800" height="580" rx="24" fill="url(#gridPattern)"/>
+  <circle cx="620" cy="120" r="190" fill="url(#glowEmerald)"/>
+  <circle cx="150" cy="460" r="150" fill="#10b981" fill-opacity="0.08"/>
+
+  <!-- Subtle Horizon & City Skyline Silhouette -->
+  <g opacity="0.92">
+    <!-- Far Skyline Buildings -->
+    <rect x="44" y="210" width="54" height="195" rx="6" fill="#0d3b32" stroke="#10b981" stroke-opacity="0.2" stroke-width="1.2"/>
+    <rect x="108" y="162" width="66" height="243" rx="6" fill="#0a2e28" stroke="#10b981" stroke-opacity="0.25" stroke-width="1.2"/>
+    <rect x="186" y="232" width="52" height="173" rx="6" fill="#0d3b32" stroke="#10b981" stroke-opacity="0.2" stroke-width="1.2"/>
+    <rect x="252" y="145" width="76" height="260" rx="6" fill="#0b362d" stroke="#34d399" stroke-opacity="0.25" stroke-width="1.2"/>
+    <rect x="342" y="198" width="64" height="207" rx="6" fill="#0a2e28" stroke="#10b981" stroke-opacity="0.22" stroke-width="1.2"/>
+    <rect x="422" y="170" width="58" height="235" rx="6" fill="#0d3b32" stroke="#10b981" stroke-opacity="0.22" stroke-width="1.2"/>
+    <rect x="652" y="185" width="60" height="220" rx="6" fill="#0a2e28" stroke="#10b981" stroke-opacity="0.2" stroke-width="1.2"/>
+    <rect x="720" y="235" width="42" height="170" rx="6" fill="#0d3b32" stroke="#10b981" stroke-opacity="0.2" stroke-width="1.2"/>
+
+    <!-- Warm & Emerald Building Windows -->
+    <g fill="#fbbf24" fill-opacity="0.65">
+      <rect x="122" y="182" width="10" height="14" rx="2"/>
+      <rect x="144" y="182" width="10" height="14" rx="2"/>
+      <rect x="122" y="208" width="10" height="14" rx="2"/>
+      <rect x="268" y="168" width="12" height="16" rx="2"/>
+      <rect x="292" y="168" width="12" height="16" rx="2"/>
+      <rect x="292" y="196" width="12" height="16" rx="2"/>
+      <rect x="358" y="218" width="10" height="14" rx="2"/>
+      <rect x="668" y="206" width="10" height="14" rx="2"/>
+    </g>
+    <g fill="#34d399" fill-opacity="0.45">
+      <rect x="58" y="230" width="10" height="14" rx="2"/>
+      <rect x="74" y="230" width="10" height="14" rx="2"/>
+      <rect x="144" y="208" width="10" height="14" rx="2"/>
+      <rect x="268" y="196" width="12" height="16" rx="2"/>
+      <rect x="268" y="224" width="12" height="16" rx="2"/>
+      <rect x="376" y="218" width="10" height="14" rx="2"/>
+      <rect x="438" y="192" width="10" height="14" rx="2"/>
+      <rect x="686" y="206" width="10" height="14" rx="2"/>
+    </g>
+  </g>
+
+  <!-- Trees along Civic Boulevard -->
+  <g>
+    <rect x="84" y="378" width="6" height="28" rx="2" fill="#064e3b"/>
+    <circle cx="87" cy="368" r="20" fill="#10b981" fill-opacity="0.85"/>
+    <circle cx="76" cy="374" r="14" fill="#059669"/>
+    <rect x="224" y="378" width="6" height="28" rx="2" fill="#064e3b"/>
+    <circle cx="227" cy="366" r="22" fill="#10b981" fill-opacity="0.85"/>
+    <circle cx="239" cy="372" r="15" fill="#059669"/>
+    <rect x="702" y="378" width="6" height="28" rx="2" fill="#064e3b"/>
+    <circle cx="705" cy="368" r="20" fill="#10b981" fill-opacity="0.85"/>
+  </g>
+
+  <!-- Streetlights -->
+  <g stroke="#94a3b8" stroke-width="3" stroke-linecap="round">
+    <line x1="158" y1="406" x2="158" y2="305"/>
+    <line x1="158" y1="305" x2="180" y2="305"/>
+    <line x1="402" y1="406" x2="402" y2="305"/>
+    <line x1="402" y1="305" x2="424" y2="305"/>
+  </g>
+  <circle cx="182" cy="306" r="6" fill="#fde68a"/>
+  <circle cx="182" cy="306" r="16" fill="#fbbf24" fill-opacity="0.22"/>
+  <circle cx="426" cy="306" r="6" fill="#fde68a"/>
+  <circle cx="426" cy="306" r="16" fill="#fbbf24" fill-opacity="0.22"/>
+
+  <!-- Road & Subsurface Utility Corridor -->
+  <rect x="30" y="404" width="740" height="82" rx="14" fill="url(#roadGrad)" stroke="#334155" stroke-width="1.5"/>
+  <!-- Road Dashed Center Line -->
+  <line x1="65" y1="445" x2="735" y2="445" stroke="#e2e8f0" stroke-opacity="0.45" stroke-width="4" stroke-dasharray="22 18" stroke-linecap="round"/>
+
+  <!-- Subsurface Utility Duct Strip (below road) -->
+  <rect x="52" y="498" width="696" height="36" rx="10" fill="#0f172a" fill-opacity="0.75" stroke="#10b981" stroke-opacity="0.3" stroke-width="1.2"/>
+  <line x1="80" y1="516" x2="720" y2="516" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+  <line x1="80" y1="524" x2="720" y2="524" stroke="#f59e0b" stroke-width="3" stroke-dasharray="10 8" stroke-linecap="round" opacity="0.8"/>
+
+  <!-- Reported Issue Marker Pin (Left on Road) -->
+  <g transform="translate(152, 378)">
+    <ellipse cx="26" cy="70" rx="22" ry="6" fill="#ef4444" fill-opacity="0.35"/>
+    <path d="M26 0C11.6 0 0 11.6 0 26c0 18.8 26 42 26 42s26-23.2 26-42C52 11.6 40.4 0 26 0z" fill="#ef4444" stroke="#ffffff" stroke-width="3"/>
+    <circle cx="26" cy="24" r="10" fill="#ffffff"/>
+    <path d="M26 18v7M26 29h.01" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Animated-Feel Coordination Route Arc from Pin to Smartphone Verification Card -->
+  <path d="M 192 385 C 245 255, 365 245, 452 245" fill="none" stroke="#34d399" stroke-width="3" stroke-dasharray="8 7" stroke-linecap="round"/>
+  <circle cx="315" cy="272" r="5" fill="#fbbf24"/>
+
+  <!-- Resolved Pin Marker (Right on Road) -->
+  <g transform="translate(362, 382)">
+    <ellipse cx="22" cy="60" rx="18" ry="5" fill="#10b981" fill-opacity="0.35"/>
+    <path d="M22 0C9.8 0 0 9.8 0 22c0 16 22 36 22 36s22-20 22-36C44 9.8 34.2 0 22 0z" fill="#059669" stroke="#ffffff" stroke-width="3"/>
+    <path d="M14 22l5.5 5.5L31 16" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Floating Citizen Grievance Ticket Card (Right Foreground) -->
+  <g transform="translate(446, 86)" filter="url(#softShadow)">
+    <rect width="298" height="330" rx="22" fill="url(#cardGrad)" stroke="#a7f3d0" stroke-width="2"/>
+
+    <!-- Card Header Strip -->
+    <rect width="298" height="58" rx="22" fill="#047857"/>
+    <rect y="34" width="298" height="24" fill="#047857"/>
+    <circle cx="34" cy="29" r="14" fill="#ecfdf5" fill-opacity="0.2"/>
+    <path d="M28 29l4 4 8-8" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="58" y="25" fill="#ffffff" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="800" letter-spacing="0.4">CITYSYNC PUBLIC</text>
+    <text x="58" y="42" fill="#a7f3d0" font-family="Inter, Arial, sans-serif" font-size="10.5" font-weight="600">GRV-2026-1042 • LIVE TRACK</text>
+
+    <!-- Camera Evidence Preview Box -->
+    <rect x="20" y="76" width="258" height="92" rx="12" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1.5"/>
+    <rect x="34" y="92" width="66" height="60" rx="10" fill="#065f46"/>
+    <!-- Camera Icon Inside Preview -->
+    <rect x="49" y="110" width="36" height="26" rx="5" stroke="#ffffff" stroke-width="2.2" fill="none"/>
+    <circle cx="67" cy="123" r="6" stroke="#34d399" stroke-width="2.2" fill="none"/>
+    <rect x="59" y="105" width="16" height="5" rx="2" fill="#ffffff"/>
+
+    <!-- Preview Meta Lines -->
+    <rect x="114" y="96" width="108" height="11" rx="5.5" fill="#065f46"/>
+    <rect x="114" y="115" width="144" height="8" rx="4" fill="#64748b" fill-opacity="0.45"/>
+    <rect x="114" y="130" width="116" height="8" rx="4" fill="#64748b" fill-opacity="0.35"/>
+    <rect x="114" y="144" width="76" height="12" rx="6" fill="#d1fae5"/>
+    <text x="123" y="153" fill="#065f46" font-family="Inter, Arial, sans-serif" font-size="8.5" font-weight="800">GPS PINNED</text>
+
+    <!-- 3-Step Redressal Progress Bar -->
+    <line x1="48" y1="198" x2="250" y2="198" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+    <line x1="48" y1="198" x2="250" y2="198" stroke="#059669" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="48" cy="198" r="10" fill="#059669"/>
+    <circle cx="149" cy="198" r="10" fill="#059669"/>
+    <circle cx="250" cy="198" r="10" fill="#059669"/>
+    <path d="M44 198l3 3 5-5M145 198l3 3 5-5M246 198l3 3 5-5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="30" y="222" fill="#334155" font-family="Inter, Arial, sans-serif" font-size="9" font-weight="700">REPORTED</text>
+    <text x="125" y="222" fill="#334155" font-family="Inter, Arial, sans-serif" font-size="9" font-weight="700">ASSIGNED</text>
+    <text x="227" y="222" fill="#047857" font-family="Inter, Arial, sans-serif" font-size="9" font-weight="800">RESOLVED</text>
+
+    <!-- Department Routing & SLA Badges -->
+    <rect x="20" y="242" width="124" height="36" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2"/>
+    <text x="32" y="257" fill="#64748b" font-family="Inter, Arial, sans-serif" font-size="8.5" font-weight="700">DEPARTMENT</text>
+    <text x="32" y="271" fill="#0f172a" font-family="Inter, Arial, sans-serif" font-size="10.5" font-weight="800">PWD • WSSB</text>
+
+    <rect x="154" y="242" width="124" height="36" rx="10" fill="#fffbeb" stroke="#fde68a" stroke-width="1.2"/>
+    <text x="166" y="257" fill="#b45309" font-family="Inter, Arial, sans-serif" font-size="8.5" font-weight="700">SLA TARGET</text>
+    <text x="166" y="271" fill="#92400e" font-family="Inter, Arial, sans-serif" font-size="10.5" font-weight="800">24h – 48h</text>
+
+    <!-- Bottom Verified Bar -->
+    <rect x="20" y="288" width="258" height="28" rx="8" fill="#059669" fill-opacity="0.12"/>
+    <text x="149" y="306" text-anchor="middle" fill="#065f46" font-family="Inter, Arial, sans-serif" font-size="10.5" font-weight="800">PHOTO EVIDENCE &amp; RATING VERIFIED</text>
+  </g>
+
+  <!-- Top-Left Compact Live Status Pill -->
+  <g transform="translate(42, 42)">
+    <rect width="230" height="36" rx="18" fill="#022c22" fill-opacity="0.72" stroke="#34d399" stroke-opacity="0.4" stroke-width="1.2"/>
+    <circle cx="22" cy="18" r="5" fill="#10b981"/>
+    <text x="36" y="22" fill="#ecfdf5" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.4">GEO-TAGGED CIVIC REDRESSAL</text>
+  </g>
+</svg>
