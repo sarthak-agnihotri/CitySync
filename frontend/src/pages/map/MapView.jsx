@@ -160,6 +160,10 @@ export function MapView({ projects = [], resources = [] }) {
                 center={center}
                 zoom={5}
                 scrollWheelZoom
+                wheelPxPerZoomLevel={480}
+                wheelDebounceTime={150}
+                zoomSnap={0.25}
+                zoomDelta={0.25}
                 className="smart-city-map"
             >
                 <TileLayer

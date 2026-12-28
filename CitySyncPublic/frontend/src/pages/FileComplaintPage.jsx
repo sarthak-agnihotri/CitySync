@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Camera,
   MapPin,
@@ -35,6 +35,7 @@ const ZONES = [
 ];
 
 export function FileComplaintPage() {
+  const [searchParams] = useSearchParams();
   const { user } = useCitizenAuth();
   const { addToast } = useToast();
   const { t, isHindi } = useLanguage();
@@ -49,8 +50,8 @@ export function FileComplaintPage() {
     description: "",
     zone: "Zone 1 - Central Ward",
     landmark: "",
-    latitude: "",
-    longitude: ""
+    latitude: searchParams.get("lat") || "",
+    longitude: searchParams.get("lng") || ""
   });
 
   const [images, setImages] = useState([]);

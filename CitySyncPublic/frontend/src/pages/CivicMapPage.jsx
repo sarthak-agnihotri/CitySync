@@ -1,18 +1,16 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, ZoomControl, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import {
   MapPin,
   ThumbsUp,
   Search,
-  Filter,
-  CheckCircle2,
-  Clock,
   AlertTriangle,
   ArrowRight,
-  ExternalLink
+  X,
+  Navigation
 } from "lucide-react";
 import { GrievanceAPI, isOwnGrievance, resolveAssetUrl } from "../api/client";
 import { useLanguage } from "../context/LanguageContext";
@@ -59,10 +57,35 @@ function FitBounds({ locations }) {
       return;
     }
     const bounds = L.latLngBounds(locations.map((loc) => [loc.lat, loc.lng]));
-    map.fitBounds(bounds, { padding: [50, 50] });
+    map.fitBounds(bounds, { padding: [70, 70] });
   }, [locations, map]);
   return null;
 }
+
+function MapClickSelector({ onSelect }) {
+  useMapEvents({
+    click(e) {
+      onSelect({
+        lat: e.latlng.lat.toFixed(6),
+        lng: e.latlng.lng.toFixed(6)
+      });
+    }
+  });
+  return null;
+}
+
+const createSelectedSpotIcon = () => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="34" height="34">
+    <path fill="#0284c7" stroke="#ffffff" stroke-width="2" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+  </svg>`;
+  return L.divIcon({
+    className: "custom-selected-pin",
+    html: svg,
+    iconSize: [34, 34],
+    iconAnchor: [17, 34],
+    popupAnchor: [0, -30]
+  });
+};
 
 export function CivicMapPage() {
   const [grievances, setGrievances] = useState([]);
@@ -70,6 +93,7 @@ export function CivicMapPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedSpot, setSelectedSpot] = useState(null);
   const { t, isHindi } = useLanguage();
   const { user } = useCitizenAuth();
   const { addToast } = useToast();
@@ -134,113 +158,119 @@ export function CivicMapPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800 mb-2">
-            <MapPin className="w-3.5 h-3.5" />
-            <span>{isHindi ? "लाइव नागरिक पारदर्शिता मानचित्र" : "Live Civic Transparency Map"}</span>
+    <div className="w-full flex-1 flex flex-col relative min-h-[calc(100vh-96px)]">
+      {/* Floating Google-Maps-Style Search & Filter Bar */}
+      <div className="absolute top-3 left-3 right-3 z-[500] pointer-events-none">
+        <div className="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-2 bg-[var(--bg-surface)]/95 backdrop-blur-md p-2 rounded-xl border border-[var(--border-subtle)] shadow-lg">
+            {/* Search Input */}
+            <div className="relative min-w-[210px] flex-1 sm:flex-initial sm:w-64">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+              <input
+                type="text"
+                placeholder={isHindi ? "टिकट संख्या या क्षेत्र खोजें..." : "Search by ticket or ward..."}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              />
+            </div>
+
+            {/* Status Filter Buttons */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                onClick={() => setStatusFilter("all")}
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  statusFilter === "all"
+                    ? "bg-emerald-700 text-white"
+                    : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-secondary)]"
+                }`}
+              >
+                {isHindi ? "सभी" : "All"} ({grievances.length})
+              </button>
+              <button
+                onClick={() => setStatusFilter("open")}
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  statusFilter === "open"
+                    ? "bg-rose-700 text-white"
+                    : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                }`}
+              >
+                <span className="w-2 h-2 rounded-full bg-rose-500" />
+                <span>{isHindi ? "खुली" : "Open"}</span>
+              </button>
+              <button
+                onClick={() => setStatusFilter("in_progress")}
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  statusFilter === "in_progress"
+                    ? "bg-amber-600 text-white"
+                    : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40"
+                }`}
+              >
+                <span className="w-2 h-2 rounded-full bg-amber-500" />
+                <span>{isHindi ? "प्रगति पर" : "In Progress"}</span>
+              </button>
+              <button
+                onClick={() => setStatusFilter("resolved")}
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  statusFilter === "resolved"
+                    ? "bg-emerald-700 text-white"
+                    : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                }`}
+              >
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                <span>{isHindi ? "समाधान" : "Resolved"}</span>
+              </button>
+            </div>
           </div>
-          <h1 className="text-2xl font-black text-[var(--text-primary)]">
-            {isHindi ? "शहरी बुनियादी ढांचा एवं शिकायत मानचित्र" : "Citywide Infrastructure Grievance Map"}
-          </h1>
-          <p className="text-xs text-[var(--text-muted)] mt-1">
-            {isHindi
-              ? "टूटी सड़कों, गड्ढों और रिसाव की लाइव भौगोलिक स्थिति देखें और प्रभावित नागरिकों का समर्थन करें।"
-              : "Explore live geo-tagged potholes, broken roads, and utility leaks across municipal zones."}
-          </p>
-        </div>
 
-        <Link
-          to="/report"
-          className="btn btn-primary text-xs py-2 px-4 shadow-sm self-start md:self-auto"
-        >
-          <AlertTriangle className="w-3.5 h-3.5" />
-          <span>{isHindi ? "नई शिकायत दर्ज करें" : "Report New Issue"}</span>
-        </Link>
-      </div>
-
-      {/* Control Strip & Filters */}
-      <div className="surface-card p-4 flex flex-wrap items-center justify-between gap-3 border border-[var(--border-subtle)]">
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Status Filter Buttons */}
-          <button
-            onClick={() => setStatusFilter("all")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-              statusFilter === "all"
-                ? "bg-emerald-700 text-white"
-                : "border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-secondary)]"
-            }`}
-          >
-            {isHindi ? "सभी समस्याएं" : "All Issues"} ({grievances.length})
-          </button>
-          <button
-            onClick={() => setStatusFilter("open")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 ${
-              statusFilter === "open"
-                ? "bg-rose-700 text-white"
-                : "border border-[var(--border-subtle)] text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40"
-            }`}
-          >
-            <span className="w-2 h-2 rounded-full bg-rose-500" />
-            <span>{isHindi ? "खुली शिकायतें" : "Reported / Open"}</span>
-          </button>
-          <button
-            onClick={() => setStatusFilter("in_progress")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 ${
-              statusFilter === "in_progress"
-                ? "bg-amber-600 text-white"
-                : "border border-[var(--border-subtle)] text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40"
-            }`}
-          >
-            <span className="w-2 h-2 rounded-full bg-amber-500" />
-            <span>{isHindi ? "कार्य प्रगति पर" : "In Progress"}</span>
-          </button>
-          <button
-            onClick={() => setStatusFilter("resolved")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 ${
-              statusFilter === "resolved"
-                ? "bg-emerald-700 text-white"
-                : "border border-[var(--border-subtle)] text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
-            }`}
-          >
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span>{isHindi ? "सत्यापित समाधान" : "Resolved"}</span>
-          </button>
-        </div>
-
-        {/* Search Input */}
-        <div className="relative min-w-[200px] flex-1 max-w-xs">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
-          <input
-            type="text"
-            placeholder={isHindi ? "टिकट संख्या या क्षेत्र खोजें..." : "Search by ticket or ward..."}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-emerald-600"
-          />
+          <div className="pointer-events-auto flex items-center gap-2 self-start lg:self-auto">
+            <Link
+              to={
+                selectedSpot
+                  ? `/report?lat=${encodeURIComponent(selectedSpot.lat)}&lng=${encodeURIComponent(selectedSpot.lng)}`
+                  : "/report"
+              }
+              className="btn btn-primary text-xs py-2.5 px-4 shadow-lg rounded-xl"
+            >
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span>{isHindi ? "नई शिकायत दर्ज करें" : "Report New Issue"}</span>
+            </Link>
+          </div>
         </div>
       </div>
 
-      {/* Map Display */}
-      <div className="h-[520px] rounded-2xl overflow-hidden border border-[var(--border-subtle)] relative shadow-md">
+      {/* Full-Width Edge-to-Edge Map Canvas */}
+      <div className="w-full flex-1 min-h-[calc(100vh-96px)] relative">
         {loading ? (
-          <div className="w-full h-full flex items-center justify-center text-xs text-[var(--text-muted)] bg-[var(--bg-surface)]">
+          <div className="w-full h-full min-h-[calc(100vh-96px)] flex items-center justify-center text-xs text-[var(--text-muted)] bg-[var(--bg-surface)]">
             {isHindi ? "नागरिक मानचित्र डेटा लोड हो रहा है..." : "Loading civic map coordinates..."}
           </div>
         ) : (
           <MapContainer
             center={[28.6139, 77.2090]}
             zoom={12}
+            zoomControl={false}
             scrollWheelZoom={true}
-            style={{ height: "100%", width: "100%" }}
+            wheelPxPerZoomLevel={480}
+            wheelDebounceTime={150}
+            zoomSnap={0.25}
+            zoomDelta={0.25}
+            style={{ height: "100%", minHeight: "calc(100vh - 96px)", width: "100%" }}
           >
+            <ZoomControl position="bottomright" />
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
             <FitBounds locations={filtered.map((g) => ({ lat: g.lat, lng: g.lng }))} />
+            <MapClickSelector onSelect={setSelectedSpot} />
+
+            {selectedSpot && (
+              <Marker
+                position={[parseFloat(selectedSpot.lat), parseFloat(selectedSpot.lng)]}
+                icon={createSelectedSpotIcon()}
+              />
+            )}
 
             {filtered.map((item) => (
               <Marker
@@ -315,6 +345,49 @@ export function CivicMapPage() {
             ))}
           </MapContainer>
         )}
+
+        {/* Bottom Floating Location Picker Bar */}
+        <div className="absolute bottom-4 left-4 z-[500] pointer-events-none max-w-[calc(100%-5rem)]">
+          {selectedSpot ? (
+            <div className="pointer-events-auto flex flex-wrap items-center gap-3 px-4 py-2.5 rounded-xl bg-[var(--bg-surface)]/95 backdrop-blur-md border border-[var(--border-subtle)] shadow-xl text-xs">
+              <div className="flex items-center gap-2">
+                <Navigation className="w-4 h-4 text-sky-600 shrink-0" />
+                <div>
+                  <span className="font-bold text-[var(--text-primary)] block">
+                    {isHindi ? "चयनित स्थान" : "Selected Location"}
+                  </span>
+                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                    {selectedSpot.lat}, {selectedSpot.lng}
+                  </span>
+                </div>
+              </div>
+              <Link
+                to={`/report?lat=${encodeURIComponent(selectedSpot.lat)}&lng=${encodeURIComponent(selectedSpot.lng)}`}
+                className="btn btn-primary text-xs py-1.5 px-3 shadow-xs"
+              >
+                <span>{isHindi ? "यहाँ शिकायत दर्ज करें" : "Report Issue Here"}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => setSelectedSpot(null)}
+                aria-label="Clear selected location"
+                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-secondary)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          ) : (
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/75 text-white text-[11px] backdrop-blur-xs shadow-md">
+              <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span>
+                {isHindi
+                  ? "स्थान चुनने के लिए मानचित्र पर कहीं भी क्लिक करें"
+                  : "Click anywhere on the map to choose a location"}
+              </span>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

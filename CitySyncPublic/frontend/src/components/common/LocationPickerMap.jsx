@@ -45,11 +45,15 @@ export function LocationPickerMap({ latitude, longitude, onSelectLocation, zone 
   };
 
   return (
-    <div className="w-full h-64 rounded-xl overflow-hidden border border-[var(--border-subtle)] relative shadow-xs">
+    <div className="w-full h-80 sm:h-96 rounded-xl overflow-hidden border border-[var(--border-subtle)] relative shadow-xs">
       <MapContainer
         center={currentPos}
         zoom={13}
         scrollWheelZoom={true}
+        wheelPxPerZoomLevel={480}
+        wheelDebounceTime={150}
+        zoomSnap={0.25}
+        zoomDelta={0.25}
         style={{ height: "100%", width: "100%" }}
       >
         <TileLayer
